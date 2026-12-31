@@ -7,7 +7,7 @@
   "visual_adaptation": {
     "source_brief": "16:9 4K photorealistic 3D documentary visuals with volumetric clouds and ocean simulations",
     "target_format": "9:16 (1080x1920, 30fps) YouTube Shorts / manual download",
-    "note": "Termux render_short.py cannot natively simulate 4K 3D fluid or volumetric atmosphere physics. Reference pre-rendered external 3D clips under assets/earth-stop/scenes/ (generated on Kaggle/Blender/desktop) or fall back to lightweight 2D documentary captions and overlays on Termux."
+    "note": "Rendered with 5 photorealistic 9:16 documentary keyframes (assets/earth-stop/scenes/*.jpg) animated via smooth Ken Burns motion + cinema gradient scrim and crisp captions in render_short.py. Real spoken neural narration (edge-tts en-US-ChristopherNeural) is measured via ffprobe and aligned frame-by-frame to 38.500s."
   },
   "language": "en-US",
   "fps": 30,
@@ -29,13 +29,13 @@
       "purpose": "hook",
       "engine": "threejs",
       "start_frame": 0,
-      "end_frame": 150,
-      "duration_frames": 150,
-      "duration_sec": 5.0,
+      "end_frame": 162,
+      "duration_frames": 162,
+      "duration_sec": 5.4,
       "narration_text": "At the equator, Earth spins over sixteen hundred kilometers an hour.",
       "on_screen_text": "1,670 km/h Spin",
       "visual_spec": {
-        "summary": "Orbital documentary shot of Earth rotating in deep space before an abrupt braking freeze; reframed from 16:9 4K volumetric clouds to 9:16 vertical.",
+        "summary": "Orbital documentary shot of Earth rotating in deep space with luminous cyan limb and swirling cloud systems.",
         "camera": {
           "move": "slow-orbit-push-in",
           "fov": 38,
@@ -44,10 +44,9 @@
           "easing": "ease-in-out-cubic"
         },
         "assets": [
-          "assets/earth-stop/scenes/scene-01-space-rotation.mp4"
+          "assets/earth-stop/scenes/scene-01-space-rotation.jpg"
         ],
-        "fallback_mode": "termux_ffmpeg_2d_overlay",
-        "offload_target": "kaggle_or_external_3d",
+        "fallback_mode": "termux_ffmpeg_ken_burns",
         "palette_role": "dark-focus"
       },
       "transition_out": {
@@ -77,14 +76,14 @@
         "threejs",
         "remotion"
       ],
-      "start_frame": 150,
-      "end_frame": 390,
-      "duration_frames": 240,
-      "duration_sec": 8.0,
+      "start_frame": 162,
+      "end_frame": 396,
+      "duration_frames": 234,
+      "duration_sec": 7.8,
       "narration_text": "If Earth suddenly halted, inertia would fling the air forward as supersonic shockwaves across entire continents.",
       "on_screen_text": "Inertia: Supersonic Winds",
       "visual_spec": {
-        "summary": "Atmospheric shockwave bands shearing eastward across continents with crisp 2D wind-speed vector overlay. External 3D volumetric clip placeholder; Termux fallback uses clean documentary caption card.",
+        "summary": "Stratospheric aerial vista of violent supersonic shear clouds sweeping east over continents into an amber sunrise horizon.",
         "camera": {
           "move": "stratospheric-pan-east",
           "fov": 42,
@@ -93,10 +92,9 @@
           "easing": "ease-out-quart"
         },
         "assets": [
-          "assets/earth-stop/scenes/scene-02-inertia-wind-shear.mp4"
+          "assets/earth-stop/scenes/scene-02-inertia-wind-shear.jpg"
         ],
-        "fallback_mode": "termux_ffmpeg_2d_overlay",
-        "offload_target": "kaggle_or_external_3d",
+        "fallback_mode": "termux_ffmpeg_ken_burns",
         "palette_role": "accent-highlight"
       },
       "transition_out": {
@@ -122,14 +120,14 @@
       "order": 3,
       "purpose": "example",
       "engine": "threejs",
-      "start_frame": 390,
-      "end_frame": 630,
-      "duration_frames": 240,
-      "duration_sec": 8.0,
+      "start_frame": 396,
+      "end_frame": 663,
+      "duration_frames": 267,
+      "duration_sec": 8.9,
       "narration_text": "Oceans refuse to stop too, sending towering mega-tsunamis racing inland and burying low coastlines beneath miles of water.",
       "on_screen_text": "Mega-Tsunamis Inland",
       "visual_spec": {
-        "summary": "Displaced ocean walls surging onto continental shelves under storm clouds. External 3D ocean simulation placeholder reframed to 9:16; Termux fallback uses clean documentary overlay.",
+        "summary": "Towering ocean mega-tsunami wall curling toward rocky coastlines under dark volumetric storm clouds.",
         "camera": {
           "move": "low-altitude-aerial-track",
           "fov": 45,
@@ -138,10 +136,9 @@
           "easing": "ease-in-out-sine"
         },
         "assets": [
-          "assets/earth-stop/scenes/scene-03-coastal-inundation.mp4"
+          "assets/earth-stop/scenes/scene-03-coastal-inundation.jpg"
         ],
-        "fallback_mode": "termux_ffmpeg_2d_overlay",
-        "offload_target": "kaggle_or_external_3d",
+        "fallback_mode": "termux_ffmpeg_ken_burns",
         "palette_role": "accent-highlight"
       },
       "transition_out": {
@@ -171,14 +168,14 @@
         "threejs",
         "remotion"
       ],
-      "start_frame": 630,
-      "end_frame": 840,
-      "duration_frames": 210,
-      "duration_sec": 7.0,
+      "start_frame": 663,
+      "end_frame": 897,
+      "duration_frames": 234,
+      "duration_sec": 7.8,
       "narration_text": "Unanchored skyscrapers, bridges, and forests would rip loose together under the sudden violent deceleration.",
       "on_screen_text": "Megacity Impact",
       "visual_spec": {
-        "summary": "Wide urban skyline swept by wind-shear dust walls with restrained documentary typography overlay. External 3D clip placeholder; Termux fallback uses 2D caption card.",
+        "summary": "Modern coastal skyscraper skyline engulfed horizontally by a towering golden-brown wind-shear dust wall.",
         "camera": {
           "move": "dramatic-pullback",
           "fov": 40,
@@ -187,10 +184,9 @@
           "easing": "ease-out-cubic"
         },
         "assets": [
-          "assets/earth-stop/scenes/scene-04-megacity-impact.mp4"
+          "assets/earth-stop/scenes/scene-04-megacity-impact.jpg"
         ],
-        "fallback_mode": "termux_ffmpeg_2d_overlay",
-        "offload_target": "kaggle_or_external_3d",
+        "fallback_mode": "termux_ffmpeg_ken_burns",
         "palette_role": "dark-focus"
       },
       "transition_out": {
@@ -216,19 +212,18 @@
       "order": 5,
       "purpose": "recap",
       "engine": "manim",
-      "start_frame": 840,
-      "end_frame": 1080,
-      "duration_frames": 240,
-      "duration_sec": 8.0,
+      "start_frame": 897,
+      "end_frame": 1155,
+      "duration_frames": 258,
+      "duration_sec": 8.6,
       "narration_text": "If Earth stayed locked, each day and night would last six brutal months—baking one side while freezing the other.",
       "on_screen_text": "6-Month Day & Night",
       "visual_spec": {
-        "summary": "Terminator globe diagram showing half-scorched daylight hemisphere, half-frozen night hemisphere, and polar ocean migration; holds clean static end frame for final 36 frames (1.2s). External 3D/Manim clip placeholder; Termux fallback uses 2D documentary card.",
+        "summary": "Half-scorched orange desert Earth and half-frozen sapphire night hemisphere split by a luminous twilight terminator line.",
         "assets": [
-          "assets/earth-stop/scenes/scene-05-day-night-aftermath.mp4"
+          "assets/earth-stop/scenes/scene-05-day-night-aftermath.jpg"
         ],
-        "fallback_mode": "termux_ffmpeg_2d_overlay",
-        "offload_target": "kaggle_or_external_3d",
+        "fallback_mode": "termux_ffmpeg_ken_burns",
         "palette_role": "equation-slate"
       },
       "transition_out": {
@@ -251,8 +246,8 @@
     }
   ],
   "voiceover": {
-    "provider": "external-tts",
-    "voice_id": "REPLACE_WITH_DOCUMENTARY_VOICE_ID",
+    "provider": "edge-tts",
+    "voice_id": "en-US-ChristopherNeural",
     "language": "en-US",
     "sample_rate_hz": 48000,
     "channels": 1,
@@ -265,57 +260,62 @@
       {
         "scene_id": "scene-01",
         "audio_file": "assets/earth-stop/audio/vo.wav",
-        "source_window_sec": [0.15, 4.75],
+        "stem_file": "assets/earth-stop/audio/vo-scene-01.wav",
+        "source_window_sec": [0.15, 5.046],
         "text": "At the equator, Earth spins over sixteen hundred kilometers an hour.",
-        "measured_duration_sec": null,
+        "measured_duration_sec": 4.896,
         "offset_in_scene_sec": 0.15,
         "start_sec": 0.15,
-        "end_sec": null,
-        "alignment_status": "pending_tts"
+        "end_sec": 5.046,
+        "alignment_status": "aligned"
       },
       {
         "scene_id": "scene-02",
         "audio_file": "assets/earth-stop/audio/vo.wav",
-        "source_window_sec": [5.15, 12.75],
+        "stem_file": "assets/earth-stop/audio/vo-scene-02.wav",
+        "source_window_sec": [5.55, 12.846],
         "text": "If Earth suddenly halted, inertia would fling the air forward as supersonic shockwaves across entire continents.",
-        "measured_duration_sec": null,
+        "measured_duration_sec": 7.296,
         "offset_in_scene_sec": 0.15,
-        "start_sec": 5.15,
-        "end_sec": null,
-        "alignment_status": "pending_tts"
+        "start_sec": 5.55,
+        "end_sec": 12.846,
+        "alignment_status": "aligned"
       },
       {
         "scene_id": "scene-03",
         "audio_file": "assets/earth-stop/audio/vo.wav",
-        "source_window_sec": [13.15, 20.75],
+        "stem_file": "assets/earth-stop/audio/vo-scene-03.wav",
+        "source_window_sec": [13.35, 21.75],
         "text": "Oceans refuse to stop too, sending towering mega-tsunamis racing inland and burying low coastlines beneath miles of water.",
-        "measured_duration_sec": null,
+        "measured_duration_sec": 8.4,
         "offset_in_scene_sec": 0.15,
-        "start_sec": 13.15,
-        "end_sec": null,
-        "alignment_status": "pending_tts"
+        "start_sec": 13.35,
+        "end_sec": 21.75,
+        "alignment_status": "aligned"
       },
       {
         "scene_id": "scene-04",
         "audio_file": "assets/earth-stop/audio/vo.wav",
-        "source_window_sec": [21.15, 27.75],
+        "stem_file": "assets/earth-stop/audio/vo-scene-04.wav",
+        "source_window_sec": [22.25, 29.522],
         "text": "Unanchored skyscrapers, bridges, and forests would rip loose together under the sudden violent deceleration.",
-        "measured_duration_sec": null,
+        "measured_duration_sec": 7.272,
         "offset_in_scene_sec": 0.15,
-        "start_sec": 21.15,
-        "end_sec": null,
-        "alignment_status": "pending_tts"
+        "start_sec": 22.25,
+        "end_sec": 29.522,
+        "alignment_status": "aligned"
       },
       {
         "scene_id": "scene-05",
         "audio_file": "assets/earth-stop/audio/vo.wav",
-        "source_window_sec": [28.15, 35.75],
+        "stem_file": "assets/earth-stop/audio/vo-scene-05.wav",
+        "source_window_sec": [30.05, 37.178],
         "text": "If Earth stayed locked, each day and night would last six brutal months—baking one side while freezing the other.",
-        "measured_duration_sec": null,
+        "measured_duration_sec": 7.128,
         "offset_in_scene_sec": 0.15,
-        "start_sec": 28.15,
-        "end_sec": null,
-        "alignment_status": "pending_tts"
+        "start_sec": 30.05,
+        "end_sec": 37.178,
+        "alignment_status": "aligned"
       }
     ]
   },
@@ -328,66 +328,66 @@
         "scene_id": "scene-01",
         "trigger_type": "emphasis",
         "file": "assets/earth-stop/audio/sfx_impact.wav",
-        "at_frame": 120,
-        "at_sec": 4.0,
-        "duration_sec": 1.2,
+        "at_frame": 135,
+        "at_sec": 4.5,
+        "duration_sec": 1.6,
         "gain_db": -6.0,
-        "fade_out_sec": 0.25
+        "fade_out_sec": 0.45
       },
       {
         "id": "sfx-02",
         "scene_id": "scene-02",
         "trigger_type": "scene_enter",
         "file": "assets/earth-stop/audio/sfx_wind.wav",
-        "at_frame": 150,
-        "at_sec": 5.0,
-        "duration_sec": 3.5,
+        "at_frame": 162,
+        "at_sec": 5.4,
+        "duration_sec": 4.2,
         "gain_db": -9.0,
-        "fade_out_sec": 0.4
+        "fade_out_sec": 0.7
       },
       {
         "id": "sfx-03",
         "scene_id": "scene-03",
         "trigger_type": "reveal",
         "file": "assets/earth-stop/audio/sfx_impact.wav",
-        "at_frame": 390,
-        "at_sec": 13.0,
-        "duration_sec": 1.6,
-        "gain_db": -7.5,
-        "fade_out_sec": 0.35
+        "at_frame": 396,
+        "at_sec": 13.2,
+        "duration_sec": 1.9,
+        "gain_db": -7.0,
+        "fade_out_sec": 0.5
       },
       {
         "id": "sfx-04",
         "scene_id": "scene-04",
         "trigger_type": "emphasis",
         "file": "assets/earth-stop/audio/sfx_wind.wav",
-        "at_frame": 630,
-        "at_sec": 21.0,
-        "duration_sec": 2.8,
+        "at_frame": 663,
+        "at_sec": 22.1,
+        "duration_sec": 3.5,
         "gain_db": -8.5,
-        "fade_out_sec": 0.35
+        "fade_out_sec": 0.6
       },
       {
         "id": "sfx-05",
         "scene_id": "scene-04",
         "trigger_type": "transition",
         "file": "assets/earth-stop/audio/sfx_impact.wav",
-        "at_frame": 780,
-        "at_sec": 26.0,
-        "duration_sec": 1.0,
-        "gain_db": -7.0,
-        "fade_out_sec": 0.2
+        "at_frame": 840,
+        "at_sec": 28.0,
+        "duration_sec": 1.5,
+        "gain_db": -6.5,
+        "fade_out_sec": 0.4
       },
       {
         "id": "sfx-06",
         "scene_id": "scene-05",
         "trigger_type": "scene_enter",
         "file": "assets/earth-stop/audio/sfx_wind.wav",
-        "at_frame": 840,
-        "at_sec": 28.0,
-        "duration_sec": 3.0,
+        "at_frame": 897,
+        "at_sec": 29.9,
+        "duration_sec": 4.2,
         "gain_db": -12.0,
-        "fade_out_sec": 0.8
+        "fade_out_sec": 0.9
       }
     ]
   },
@@ -398,10 +398,10 @@
     "channels": 2,
     "loop": true,
     "bpm": 72,
-    "base_gain_db": -18.0,
+    "base_gain_db": -16.0,
     "ducked_gain_db": -28.0,
     "fade_in_sec": 0.5,
-    "fade_out_sec": 1.5,
+    "fade_out_sec": 1.8,
     "ducking": {
       "enabled": true,
       "mode": "sidechaincompress",
@@ -425,7 +425,7 @@
       "fps": 30,
       "video_codec": "libx264",
       "pixel_format": "yuv420p",
-      "crf": 22,
+      "crf": 20,
       "audio_codec": "aac",
       "audio_bitrate": "192k",
       "audio_sample_rate_hz": 48000,
