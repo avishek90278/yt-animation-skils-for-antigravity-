@@ -1,9 +1,14 @@
 {
   "$schema": "./manifest.schema.json",
   "schema_version": "1.0.0",
-  "project_id": "fourier-square-wave-short",
-  "title": "How Fourier Series Builds a Square Wave",
-  "topic": "Explain how adding odd harmonic sine waves (Fourier series) builds a square wave using circles.",
+  "project_id": "earth-stops-rotating",
+  "title": "What If Earth Suddenly Stopped Rotating?",
+  "topic": "Science documentary breakdown of inertia, supersonic atmospheric shockwaves, mega-tsunamis, megacity impact, and the long-term 6-month day/night cycle if planet Earth suddenly stopped rotating.",
+  "visual_adaptation": {
+    "source_brief": "16:9 4K photorealistic 3D documentary visuals with volumetric clouds and ocean simulations",
+    "target_format": "9:16 (1080x1920, 30fps) YouTube Shorts / manual download",
+    "note": "Termux render_short.py cannot natively simulate 4K 3D fluid or volumetric atmosphere physics. Reference pre-rendered external 3D clips under assets/earth-stop/scenes/ (generated on Kaggle/Blender/desktop) or fall back to lightweight 2D documentary captions and overlays on Termux."
+  },
   "language": "en-US",
   "fps": 30,
   "resolution": {
@@ -22,23 +27,32 @@
       "id": "scene-01",
       "order": 1,
       "purpose": "hook",
-      "engine": "remotion",
+      "engine": "threejs",
       "start_frame": 0,
       "end_frame": 150,
       "duration_frames": 150,
       "duration_sec": 5.0,
-      "narration_text": "Can you build a sharp square wave using only smooth circles?",
-      "on_screen_text": "Circles -> Square Wave?",
+      "narration_text": "At the equator, Earth spins over sixteen hundred kilometers an hour.",
+      "on_screen_text": "1,670 km/h Spin",
       "visual_spec": {
-        "summary": "Bold kinetic headline enters within 12 frames; crisp square wave morphs beside a pulsing glowing circle.",
+        "summary": "Orbital documentary shot of Earth rotating in deep space before an abrupt braking freeze; reframed from 16:9 4K volumetric clouds to 9:16 vertical.",
+        "camera": {
+          "move": "slow-orbit-push-in",
+          "fov": 38,
+          "from": [0.0, 1.4, 8.2],
+          "to": [1.8, 0.4, 6.0],
+          "easing": "ease-in-out-cubic"
+        },
         "assets": [
-          "src/scenes/Scene01Hook.tsx"
+          "assets/earth-stop/scenes/scene-01-space-rotation.mp4"
         ],
+        "fallback_mode": "termux_ffmpeg_2d_overlay",
+        "offload_target": "kaggle_or_external_3d",
         "palette_role": "dark-focus"
       },
       "transition_out": {
         "type": "crossfade",
-        "duration_frames": 10
+        "duration_frames": 8
       },
       "caption_cue": {
         "style": "word-highlight-pop",
@@ -57,26 +71,32 @@
     {
       "id": "scene-02",
       "order": 2,
-      "purpose": "concept",
-      "engine": "threejs",
+      "purpose": "mechanism",
+      "engine": "hybrid",
+      "layers": [
+        "threejs",
+        "remotion"
+      ],
       "start_frame": 150,
       "end_frame": 390,
       "duration_frames": 240,
       "duration_sec": 8.0,
-      "narration_text": "Picture one spinning vector tracing a smooth sine wave over time as the camera pulls back.",
-      "on_screen_text": "1 Vector = Sine Wave",
+      "narration_text": "If Earth suddenly halted, inertia would fling the air forward as supersonic shockwaves across entire continents.",
+      "on_screen_text": "Inertia: Supersonic Winds",
       "visual_spec": {
-        "summary": "Glowing 3D phasor vector rotates in XY plane and extrudes a 3D helix projecting orthogonally onto a 2D sine curve.",
+        "summary": "Atmospheric shockwave bands shearing eastward across continents with crisp 2D wind-speed vector overlay. External 3D volumetric clip placeholder; Termux fallback uses clean documentary caption card.",
         "camera": {
-          "move": "orbital-pullback",
-          "fov": 38,
-          "from": [0.0, 0.0, 6.2],
-          "to": [4.5, 2.2, 8.8],
-          "easing": "ease-in-out-cubic"
+          "move": "stratospheric-pan-east",
+          "fov": 42,
+          "from": [-3.0, 1.8, 5.5],
+          "to": [3.5, 0.9, 4.2],
+          "easing": "ease-out-quart"
         },
         "assets": [
-          "src/scenes/Scene02Phasor3D.tsx"
+          "assets/earth-stop/scenes/scene-02-inertia-wind-shear.mp4"
         ],
+        "fallback_mode": "termux_ffmpeg_2d_overlay",
+        "offload_target": "kaggle_or_external_3d",
         "palette_role": "accent-highlight"
       },
       "transition_out": {
@@ -100,24 +120,33 @@
     {
       "id": "scene-03",
       "order": 3,
-      "purpose": "mechanism",
-      "engine": "manim",
+      "purpose": "example",
+      "engine": "threejs",
       "start_frame": 390,
-      "end_frame": 660,
-      "duration_frames": 270,
-      "duration_sec": 9.0,
-      "narration_text": "Now stack odd harmonics—three times, five times, seven times faster—with heights of four over pi n.",
-      "on_screen_text": "Odd Harmonics: 4 / (pi n)",
+      "end_frame": 630,
+      "duration_frames": 240,
+      "duration_sec": 8.0,
+      "narration_text": "Oceans refuse to stop too, sending towering mega-tsunamis racing inland and burying low coastlines beneath miles of water.",
+      "on_screen_text": "Mega-Tsunamis Inland",
       "visual_spec": {
-        "summary": "Manim renders the Fourier sum equation and plots n=1, 3, 5, 7 sine waves summing progressively in crisp vector strokes.",
+        "summary": "Displaced ocean walls surging onto continental shelves under storm clouds. External 3D ocean simulation placeholder reframed to 9:16; Termux fallback uses clean documentary overlay.",
+        "camera": {
+          "move": "low-altitude-aerial-track",
+          "fov": 45,
+          "from": [0.0, 2.5, 7.0],
+          "to": [0.4, 1.0, 3.8],
+          "easing": "ease-in-out-sine"
+        },
         "assets": [
-          "manim/square_wave.py:OddHarmonicsBuild"
+          "assets/earth-stop/scenes/scene-03-coastal-inundation.mp4"
         ],
-        "palette_role": "equation-slate"
+        "fallback_mode": "termux_ffmpeg_2d_overlay",
+        "offload_target": "kaggle_or_external_3d",
+        "palette_role": "accent-highlight"
       },
       "transition_out": {
         "type": "crossfade",
-        "duration_frames": 10
+        "duration_frames": 8
       },
       "caption_cue": {
         "style": "bottom-pill",
@@ -140,30 +169,29 @@
       "engine": "hybrid",
       "layers": [
         "threejs",
-        "manim",
         "remotion"
       ],
-      "start_frame": 660,
-      "end_frame": 900,
-      "duration_frames": 240,
-      "duration_sec": 8.0,
-      "narration_text": "As those spinning epicycles lock together, the rounded bumps flatten out and the edges snap sharp.",
-      "on_screen_text": "N = 1 -> 3 -> 7 -> 15",
+      "start_frame": 630,
+      "end_frame": 840,
+      "duration_frames": 210,
+      "duration_sec": 7.0,
+      "narration_text": "Unanchored skyscrapers, bridges, and forests would rip loose together under the sudden violent deceleration.",
+      "on_screen_text": "Megacity Impact",
       "visual_spec": {
-        "summary": "Three.js chained 3D epicycles in background, transparent Manim target-wave overlay in midground, Remotion N-counter badge and captions in foreground.",
+        "summary": "Wide urban skyline swept by wind-shear dust walls with restrained documentary typography overlay. External 3D clip placeholder; Termux fallback uses 2D caption card.",
         "camera": {
-          "move": "slow-dolly-in",
-          "fov": 36,
-          "from": [0.8, 0.5, 9.0],
-          "to": [0.0, 0.0, 6.8],
-          "easing": "ease-out-quart"
+          "move": "dramatic-pullback",
+          "fov": 40,
+          "from": [0.0, 0.8, 3.5],
+          "to": [-2.2, 2.4, 7.5],
+          "easing": "ease-out-cubic"
         },
         "assets": [
-          "src/scenes/Scene04Epicycles3D.tsx",
-          "manim/square_wave.py:SquareTargetOverlay",
-          "src/components/HarmonicCounterBadge.tsx"
+          "assets/earth-stop/scenes/scene-04-megacity-impact.mp4"
         ],
-        "palette_role": "accent-highlight"
+        "fallback_mode": "termux_ffmpeg_2d_overlay",
+        "offload_target": "kaggle_or_external_3d",
+        "palette_role": "dark-focus"
       },
       "transition_out": {
         "type": "zoom",
@@ -187,19 +215,21 @@
       "id": "scene-05",
       "order": 5,
       "purpose": "recap",
-      "engine": "remotion",
-      "start_frame": 900,
+      "engine": "manim",
+      "start_frame": 840,
       "end_frame": 1080,
-      "duration_frames": 180,
-      "duration_sec": 6.0,
-      "narration_text": "Every repeating signal hides a recipe of pure frequencies. Save this for your next math build.",
-      "on_screen_text": "Every Signal = Pure Sine Waves",
+      "duration_frames": 240,
+      "duration_sec": 8.0,
+      "narration_text": "If Earth stayed locked, each day and night would last six brutal months—baking one side while freezing the other.",
+      "on_screen_text": "6-Month Day & Night",
       "visual_spec": {
-        "summary": "Clean takeaway card with minimal spectrum bar graphic; holds crisp static end frame for final 36 frames (1.2s).",
+        "summary": "Terminator globe diagram showing half-scorched daylight hemisphere, half-frozen night hemisphere, and polar ocean migration; holds clean static end frame for final 36 frames (1.2s). External 3D/Manim clip placeholder; Termux fallback uses 2D documentary card.",
         "assets": [
-          "src/scenes/Scene05Recap.tsx"
+          "assets/earth-stop/scenes/scene-05-day-night-aftermath.mp4"
         ],
-        "palette_role": "dark-focus"
+        "fallback_mode": "termux_ffmpeg_2d_overlay",
+        "offload_target": "kaggle_or_external_3d",
+        "palette_role": "equation-slate"
       },
       "transition_out": {
         "type": "cut",
@@ -221,8 +251,8 @@
     }
   ],
   "voiceover": {
-    "provider": "elevenlabs",
-    "voice_id": "REPLACE_WITH_VOICE_ID",
+    "provider": "external-tts",
+    "voice_id": "REPLACE_WITH_DOCUMENTARY_VOICE_ID",
     "language": "en-US",
     "sample_rate_hz": 48000,
     "channels": 1,
@@ -230,11 +260,13 @@
     "speed": 1.0,
     "pad_start_sec": 0.15,
     "pad_end_sec": 0.25,
+    "master_audio_file": "assets/earth-stop/audio/vo.wav",
     "segments": [
       {
         "scene_id": "scene-01",
-        "audio_file": "audio/vo/scene-01.wav",
-        "text": "Can you build a sharp square wave using only smooth circles?",
+        "audio_file": "assets/earth-stop/audio/vo.wav",
+        "source_window_sec": [0.15, 4.75],
+        "text": "At the equator, Earth spins over sixteen hundred kilometers an hour.",
         "measured_duration_sec": null,
         "offset_in_scene_sec": 0.15,
         "start_sec": 0.15,
@@ -243,8 +275,9 @@
       },
       {
         "scene_id": "scene-02",
-        "audio_file": "audio/vo/scene-02.wav",
-        "text": "Picture one spinning vector tracing a smooth sine wave over time as the camera pulls back.",
+        "audio_file": "assets/earth-stop/audio/vo.wav",
+        "source_window_sec": [5.15, 12.75],
+        "text": "If Earth suddenly halted, inertia would fling the air forward as supersonic shockwaves across entire continents.",
         "measured_duration_sec": null,
         "offset_in_scene_sec": 0.15,
         "start_sec": 5.15,
@@ -253,8 +286,9 @@
       },
       {
         "scene_id": "scene-03",
-        "audio_file": "audio/vo/scene-03.wav",
-        "text": "Now stack odd harmonics—three times, five times, seven times faster—with heights of four over pi n.",
+        "audio_file": "assets/earth-stop/audio/vo.wav",
+        "source_window_sec": [13.15, 20.75],
+        "text": "Oceans refuse to stop too, sending towering mega-tsunamis racing inland and burying low coastlines beneath miles of water.",
         "measured_duration_sec": null,
         "offset_in_scene_sec": 0.15,
         "start_sec": 13.15,
@@ -263,21 +297,23 @@
       },
       {
         "scene_id": "scene-04",
-        "audio_file": "audio/vo/scene-04.wav",
-        "text": "As those spinning epicycles lock together, the rounded bumps flatten out and the edges snap sharp.",
+        "audio_file": "assets/earth-stop/audio/vo.wav",
+        "source_window_sec": [21.15, 27.75],
+        "text": "Unanchored skyscrapers, bridges, and forests would rip loose together under the sudden violent deceleration.",
         "measured_duration_sec": null,
         "offset_in_scene_sec": 0.15,
-        "start_sec": 22.15,
+        "start_sec": 21.15,
         "end_sec": null,
         "alignment_status": "pending_tts"
       },
       {
         "scene_id": "scene-05",
-        "audio_file": "audio/vo/scene-05.wav",
-        "text": "Every repeating signal hides a recipe of pure frequencies. Save this for your next math build.",
+        "audio_file": "assets/earth-stop/audio/vo.wav",
+        "source_window_sec": [28.15, 35.75],
+        "text": "If Earth stayed locked, each day and night would last six brutal months—baking one side while freezing the other.",
         "measured_duration_sec": null,
         "offset_in_scene_sec": 0.15,
-        "start_sec": 30.15,
+        "start_sec": 28.15,
         "end_sec": null,
         "alignment_status": "pending_tts"
       }
@@ -290,111 +326,78 @@
       {
         "id": "sfx-01",
         "scene_id": "scene-01",
-        "trigger_type": "scene_enter",
-        "file": "audio/sfx/pop-clean.wav",
-        "at_frame": 0,
-        "at_sec": 0.0,
-        "duration_sec": 0.18,
-        "gain_db": -8.0,
-        "fade_out_sec": 0.04
-      },
-      {
-        "id": "sfx-02",
-        "scene_id": "scene-01",
-        "trigger_type": "transition",
-        "file": "audio/sfx/whoosh-soft.wav",
-        "at_frame": 138,
-        "at_sec": 4.6,
-        "duration_sec": 0.35,
-        "gain_db": -10.0,
-        "fade_out_sec": 0.08
-      },
-      {
-        "id": "sfx-03",
-        "scene_id": "scene-02",
-        "trigger_type": "camera_move",
-        "file": "audio/sfx/air-swell.wav",
-        "at_frame": 150,
-        "at_sec": 5.0,
+        "trigger_type": "emphasis",
+        "file": "assets/earth-stop/audio/sfx_impact.wav",
+        "at_frame": 120,
+        "at_sec": 4.0,
         "duration_sec": 1.2,
-        "gain_db": -12.0,
+        "gain_db": -6.0,
         "fade_out_sec": 0.25
       },
       {
-        "id": "sfx-04",
-        "scene_id": "scene-03",
+        "id": "sfx-02",
+        "scene_id": "scene-02",
         "trigger_type": "scene_enter",
-        "file": "audio/sfx/whoosh-soft.wav",
+        "file": "assets/earth-stop/audio/sfx_wind.wav",
+        "at_frame": 150,
+        "at_sec": 5.0,
+        "duration_sec": 3.5,
+        "gain_db": -9.0,
+        "fade_out_sec": 0.4
+      },
+      {
+        "id": "sfx-03",
+        "scene_id": "scene-03",
+        "trigger_type": "reveal",
+        "file": "assets/earth-stop/audio/sfx_impact.wav",
         "at_frame": 390,
         "at_sec": 13.0,
-        "duration_sec": 0.3,
-        "gain_db": -10.0,
-        "fade_out_sec": 0.06
+        "duration_sec": 1.6,
+        "gain_db": -7.5,
+        "fade_out_sec": 0.35
+      },
+      {
+        "id": "sfx-04",
+        "scene_id": "scene-04",
+        "trigger_type": "emphasis",
+        "file": "assets/earth-stop/audio/sfx_wind.wav",
+        "at_frame": 630,
+        "at_sec": 21.0,
+        "duration_sec": 2.8,
+        "gain_db": -8.5,
+        "fade_out_sec": 0.35
       },
       {
         "id": "sfx-05",
-        "scene_id": "scene-03",
-        "trigger_type": "equation_write",
-        "file": "audio/sfx/chalk-write-subtle.wav",
-        "at_frame": 450,
-        "at_sec": 15.0,
-        "duration_sec": 0.9,
-        "gain_db": -12.0,
-        "fade_out_sec": 0.15
-      },
-      {
-        "id": "sfx-06",
         "scene_id": "scene-04",
-        "trigger_type": "reveal",
-        "file": "audio/sfx/riser-click.wav",
-        "at_frame": 660,
-        "at_sec": 22.0,
-        "duration_sec": 0.45,
-        "gain_db": -9.0,
-        "fade_out_sec": 0.1
-      },
-      {
-        "id": "sfx-07",
-        "scene_id": "scene-04",
-        "trigger_type": "emphasis",
-        "file": "audio/sfx/snap-lock.wav",
-        "at_frame": 810,
-        "at_sec": 27.0,
-        "duration_sec": 0.22,
-        "gain_db": -7.5,
-        "fade_out_sec": 0.05
-      },
-      {
-        "id": "sfx-08",
-        "scene_id": "scene-05",
-        "trigger_type": "scene_enter",
-        "file": "audio/sfx/chime-resolve.wav",
-        "at_frame": 900,
-        "at_sec": 30.0,
-        "duration_sec": 0.65,
-        "gain_db": -10.0,
+        "trigger_type": "transition",
+        "file": "assets/earth-stop/audio/sfx_impact.wav",
+        "at_frame": 780,
+        "at_sec": 26.0,
+        "duration_sec": 1.0,
+        "gain_db": -7.0,
         "fade_out_sec": 0.2
       },
       {
-        "id": "sfx-09",
+        "id": "sfx-06",
         "scene_id": "scene-05",
-        "trigger_type": "cta",
-        "file": "audio/sfx/pop-clean.wav",
-        "at_frame": 990,
-        "at_sec": 33.0,
-        "duration_sec": 0.16,
-        "gain_db": -9.0,
-        "fade_out_sec": 0.04
+        "trigger_type": "scene_enter",
+        "file": "assets/earth-stop/audio/sfx_wind.wav",
+        "at_frame": 840,
+        "at_sec": 28.0,
+        "duration_sec": 3.0,
+        "gain_db": -12.0,
+        "fade_out_sec": 0.8
       }
     ]
   },
   "bgm": {
-    "file": "audio/bgm/ambient-curious-loop.wav",
+    "file": "assets/earth-stop/audio/bgm_drone.wav",
     "license": "CC0",
     "sample_rate_hz": 48000,
     "channels": 2,
     "loop": true,
-    "bpm": 96,
+    "bpm": 72,
     "base_gain_db": -18.0,
     "ducked_gain_db": -28.0,
     "fade_in_sec": 0.5,
@@ -410,11 +413,11 @@
     }
   },
   "render_target": {
-    "mode": "cloud_only",
-    "provider": "github_actions",
+    "mode": "offline_external",
+    "provider": "termux_ffmpeg",
     "workflow_file": ".github/workflows/render-short.yml",
     "output": {
-      "path": "out/final-short.mp4",
+      "path": "out/earth-stops-rotating.mp4",
       "container": "mp4",
       "width": 1080,
       "height": 1920,
@@ -422,17 +425,17 @@
       "fps": 30,
       "video_codec": "libx264",
       "pixel_format": "yuv420p",
-      "crf": 20,
+      "crf": 22,
       "audio_codec": "aac",
       "audio_bitrate": "192k",
       "audio_sample_rate_hz": 48000,
       "faststart": true
     },
     "artifacts": {
-      "upload_as_workflow_artifact": true,
-      "artifact_name": "final-short",
+      "upload_as_workflow_artifact": false,
+      "artifact_name": "earth-stops-rotating",
       "include_master_audio_preview": true,
-      "include_scene_previews": true,
+      "include_scene_previews": false,
       "retention_days": 1
     },
     "thermal_guard": {

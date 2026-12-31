@@ -24,6 +24,7 @@ python3 scripts/render_short.py templates/explanation-video/test-manifest.json
 
 # Termux FFmpeg (once: pkg install python ffmpeg ttf-dejavu)
 python3 scripts/render_short.py templates/explanation-video/test-manifest.json --profile termux
+python3 scripts/render_short.py templates/explanation-video/manifest.json --profile termux --allow-unmeasured -o out/earth-stops-rotating.mp4
 
 # Kaggle Notebook (if needed: !apt-get update && apt-get install -y ffmpeg fonts-dejavu-core)
 python3 scripts/render_short.py templates/explanation-video/test-manifest.json \
@@ -33,7 +34,7 @@ python3 scripts/render_short.py templates/explanation-video/test-manifest.json \
 ## Starter Template & Workflow
 
 - [templates/explanation-video/test-manifest.json](templates/explanation-video/test-manifest.json): Aligned 1-scene (`1080x1920`, `30 fps`, `5.0s`) smoke-test manifest that passes `--require-measured` with `0` warnings.
-- [templates/explanation-video/manifest.json](templates/explanation-video/manifest.json): Sample 5-scene (`1080x1920`, `30 fps`, `36.0s`) manifest containing `scenes`, `voiceover`, `sfx`, `bgm`, `render_target`, and `"upload_mode": "manual_download_only"`.
+- [templates/explanation-video/manifest.json](templates/explanation-video/manifest.json): 5-scene (`1080x1920`, `30 fps`, `36.0s`) *What If Earth Suddenly Stopped Rotating?* documentary manifest with external 3D clip placeholders (`assets/earth-stop/scenes/`), 3-layer audio paths (`assets/earth-stop/audio/`), Termux target `out/earth-stops-rotating.mp4`, and `"upload_mode": "manual_download_only"`.
 - [templates/explanation-video/manifest.schema.json](templates/explanation-video/manifest.schema.json): JSON Schema (Draft 2020-12) contract.
 - [.github/workflows/render-short.yml](.github/workflows/render-short.yml): Manual `workflow_dispatch` workflow on `ubuntu-latest` (`retention-days: 1`).
 
