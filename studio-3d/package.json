@@ -9,6 +9,7 @@
     "studio": "npm run sync-manifest && remotion studio src/index.ts",
     "render:preview": "npm run sync-manifest && remotion render src/index.ts EarthStopsRotating ../out/earth-3d-preview.mp4 --codec=h264 --pixel-format=yuv420p --scale=0.5 --gl=swangle",
     "render": "npm run sync-manifest && remotion render src/index.ts EarthStopsRotating ../out/earth-stops-rotating-3d.mp4 --codec=h264 --pixel-format=yuv420p --crf=20 --gl=swangle",
+    "render:4k": "npm run sync-manifest && remotion render src/index.ts EarthStopsRotating ../out/earth-stops-rotating-4k-raw.mp4 --codec=h264 --pixel-format=yuv420p --crf=20 --scale=2 --gl=swangle --concurrency=2",
     "still": "npm run sync-manifest && remotion still src/index.ts EarthStopsRotating"
   },
   "dependencies": {

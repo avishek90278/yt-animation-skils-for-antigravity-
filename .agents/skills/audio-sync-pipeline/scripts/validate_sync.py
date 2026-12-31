@@ -29,7 +29,9 @@ ALLOWED_SFX_TRIGGERS = {
     "camera_move",
     "cta",
 }
+ALLOWED_RESOLUTIONS = {(1080, 1920), (2160, 3840)}
 ALLOWED_RENDER_PROVIDERS = {
+    "cloud_vm_gdrive",
     "github_actions",
     "kaggle",
     "termux_ffmpeg",
@@ -38,6 +40,7 @@ ALLOWED_RENDER_PROVIDERS = {
     "modal",
 }
 ALLOWED_RENDER_MODES = {"cloud_only", "offline_external"}
+ALLOWED_WATERMARK_POS = {"top-left", "top-right", "bottom-left", "bottom-right"}
 HEAVY_MOBILE_ENGINES = {"threejs", "manim", "hybrid"}
 FORBIDDEN_PUBLISH_KEYS = {"publish", "youtube_upload", "auto_publish", "oauth", "api_upload"}
 
@@ -112,8 +115,24 @@ def validate(
         return errors, warnings
 
     res = manifest["resolution"]
-    if res.get("width") != 1080 or res.get("height") != 1920 or res.get("aspect_ratio") != "9:16":
-        errors.append("manifest.resolution must be 1080x1920 with aspect_ratio '9:16'")
+    res_pair = (res.get("width"), res.get("height"))
+    if res_pair not in ALLOWED_RESOLUTIONS or res.get("aspect_ratio") != "9:16":
+        errors.append("manifest.resolution must be 1080x1920 or 2160x3840 (4K) with aspect_ratio '9:16'")
+        return errors, warnings
+    res_scale = res_pair[0] / 1080.0
+
+    wm = manifest.get("watermark")
+    if wm is not None:
+        if not isinstance(wm, dict):
+            errors.append("manifest.watermark must be an object")
+        elif wm.get("enabled", True):
+            if not str(wm.get("text", "")).strip():
+                errors.append("manifest.watermark.text must be non-empty when enabled")
+            if wm.get("position", "top-left") not in ALLOWED_WATERMARK_POS:
+                errors.append(f"manifest.watermark.position must be one of {sorted(ALLOWED_WATERMARK_POS)}")
+            op = float(wm.get("opacity", 0.65))
+            if not (0.15 <= op <= 1.0):
+                errors.append("manifest.watermark.opacity must be between 0.15 and 1.0")
 
     sync_policy = manifest["sync_policy"]
     max_drift_ms = float(sync_policy.get("max_total_drift_ms", 50))
@@ -199,12 +218,17 @@ def validate(
 
         cap = sc["caption_cue"]
         sz = cap.get("safe_zone", {})
-        if sz.get("top_px", 0) < 180 or sz.get("bottom_px", 0) < 320:
-            errors.append(f"{ctx} ({sid}): caption safe_zone requires top_px >= 180 and bottom_px >= 320")
-        if sz.get("left_px", 0) < 72 or sz.get("right_px", 0) < 144:
-            errors.append(f"{ctx} ({sid}): caption safe_zone requires left_px >= 72 and right_px >= 144")
-        if cap.get("min_font_size_px", 56) < 56:
-            errors.append(f"{ctx} ({sid}): caption min_font_size_px must be >= 56 for mobile readability")
+        min_top = int(round(180 * res_scale))
+        min_bottom = int(round(320 * res_scale))
+        min_left = int(round(72 * res_scale))
+        min_right = int(round(144 * res_scale))
+        min_font = int(round(56 * res_scale))
+        if sz.get("top_px", 0) < min_top or sz.get("bottom_px", 0) < min_bottom:
+            errors.append(f"{ctx} ({sid}): caption safe_zone requires top_px >= {min_top} and bottom_px >= {min_bottom}")
+        if sz.get("left_px", 0) < min_left or sz.get("right_px", 0) < min_right:
+            errors.append(f"{ctx} ({sid}): caption safe_zone requires left_px >= {min_left} and right_px >= {min_right}")
+        if cap.get("min_font_size_px", min_font) < min_font:
+            errors.append(f"{ctx} ({sid}): caption min_font_size_px must be >= {min_font} for {res_pair[0]}x{res_pair[1]} mobile readability")
         if cap.get("max_chars_per_line", 999) > 28:
             errors.append(f"{ctx} ({sid}): caption max_chars_per_line must be <= 28")
         if cap.get("max_lines", 999) > 2:
@@ -395,20 +419,21 @@ def validate(
         if heavy:
             warnings.append(
                 f"provider 'termux_ffmpeg' is intended for lightweight FFmpeg-only renders/muxing; "
-                f"offload heavy scenes {heavy} to 'kaggle' or 'github_actions' first"
+                f"offload heavy scenes {heavy} to 'cloud_vm_gdrive', 'kaggle', or 'github_actions' first"
             )
 
     out = rt.get("output", {})
     if (
         out.get("container") != "mp4"
-        or out.get("width") != 1080
-        or out.get("height") != 1920
+        or (out.get("width"), out.get("height")) != res_pair
         or out.get("aspect_ratio") != "9:16"
         or out.get("fps") != fps
         or out.get("audio_sample_rate_hz") != 48000
         or out.get("pixel_format") != "yuv420p"
     ):
-        errors.append("render_target.output must target 1080x1920 (9:16) MP4, yuv420p, matching fps, 48000Hz audio")
+        errors.append(
+            f"render_target.output must target {res_pair[0]}x{res_pair[1]} (9:16) MP4, yuv420p, matching fps, 48000Hz audio"
+        )
 
     artifacts = rt.get("artifacts", {})
     if provider == "github_actions" and artifacts.get("upload_as_workflow_artifact") is not True:

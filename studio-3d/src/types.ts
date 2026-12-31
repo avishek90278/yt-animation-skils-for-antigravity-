@@ -71,6 +71,12 @@ export interface VideoManifest {
     aspect_ratio: string;
   };
   upload_mode: 'manual_download_only';
+  watermark?: {
+    enabled?: boolean;
+    text?: string;
+    position?: 'top-left' | 'top-right' | 'bottom-left' | 'bottom-right';
+    opacity?: number;
+  };
   scenes: SceneSpec[];
   voiceover: {
     segments: VoiceoverSegment[];

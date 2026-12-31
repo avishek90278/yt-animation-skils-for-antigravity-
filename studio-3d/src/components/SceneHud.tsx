@@ -33,7 +33,7 @@ export const SceneHud: React.FC<Props> = ({
     <div
       style={{
         position: 'absolute',
-        top: safe_zone.top_px + 20,
+        top: safe_zone.top_px + 68,
         left: safe_zone.left_px,
         right: safe_zone.right_px,
         display: 'flex',

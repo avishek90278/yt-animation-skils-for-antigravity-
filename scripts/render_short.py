@@ -1,10 +1,11 @@
 #!/usr/bin/env python3
-"""Render an explanation-video manifest.json into out/final-short.mp4 (1080x1920, 9:16).
+"""Render an explanation-video manifest.json into out/final-short.mp4 (1080x1920 or 4K 2160x3840, 9:16).
 
 Single zero-dependency Python 3.9+ script supporting:
-  - Desktop / Linux CI (default)
+  - Antigravity Cloud VM / Desktop / Linux CI (default; use --target-4k for 2160x3840)
   - Kaggle Notebooks (--profile kaggle, e.g. -o /kaggle/working/final-short.mp4)
   - Termux FFmpeg (--profile termux, thermal-safe -preset veryfast -threads 2)
+  - Watermark overlay (defaults to manifest watermark.text or 'avi D. Flim')
 
 Visual rendering priority per scene:
   1. Real video clip referenced in visual_spec.assets (.mp4/.mov/.mkv/.webm)
@@ -432,6 +433,59 @@ def ken_burns_expr(scene_idx: int, dur_frames: int, move_hint: str) -> tuple[str
     return z, x, y
 
 
+def resolve_watermark(manifest: dict[str, Any], override_text: str | None) -> tuple[str, str, float] | None:
+    """Return (text, position, opacity) or None if disabled. Defaults to 'avi D. Flim'."""
+    wm = manifest.get("watermark") if isinstance(manifest.get("watermark"), dict) else {}
+    pos = str(wm.get("position", "top-left"))
+    opacity = float(wm.get("opacity", 0.65))
+    if override_text is not None:
+        text = override_text.strip()
+        return (text, pos, opacity) if text else None
+    if not wm.get("enabled", True):
+        return None
+    text = str(wm.get("text", "avi D. Flim")).strip()
+    return (text, pos, opacity) if text else None
+
+
+def build_watermark_filter(
+    watermark: tuple[str, str, float] | None,
+    bold_font: Path,
+    tmp_dir: Path,
+    width: int,
+    height: int,
+    safe_zone: dict[str, int],
+    res_scale: float,
+) -> list[str]:
+    if watermark is None:
+        return []
+    text, pos, opacity = watermark
+    font_size = max(18, int(round(23 * res_scale)))
+    box_pad = max(6, int(round(8 * res_scale)))
+    shadow_y = max(2, int(round(2 * res_scale)))
+    top_px = safe_zone["top_px"]
+    bottom_px = safe_zone["bottom_px"]
+    left_px = safe_zone["left_px"]
+    right_px = safe_zone["right_px"]
+
+    if pos == "top-right":
+        x_expr, y_expr = f"{width - right_px}-text_w", str(top_px)
+    elif pos == "bottom-left":
+        x_expr, y_expr = str(left_px), f"{height - bottom_px}-text_h"
+    elif pos == "bottom-right":
+        x_expr, y_expr = f"{width - right_px}-text_w", f"{height - bottom_px}-text_h"
+    else:
+        x_expr, y_expr = str(left_px), str(top_px)
+
+    wtf = write_text_file(tmp_dir, "watermark.txt", text)
+    return [
+        f"drawtext=fontfile='{ff_path(bold_font)}':textfile='{ff_path(wtf)}':"
+        f"fontcolor=white@{opacity:.2f}:fontsize={font_size}:"
+        f"shadowcolor=black@0.80:shadowx=0:shadowy={shadow_y}:"
+        f"box=1:boxcolor=black@0.35:boxborderw={box_pad}:"
+        f"x={x_expr}:y={y_expr}"
+    ]
+
+
 def build_caption_filters(
     scene: dict[str, Any],
     vo_seg: dict[str, Any] | None,
@@ -440,18 +494,22 @@ def build_caption_filters(
     width: int,
     height: int,
     dur_sec: float,
+    coord_scale: float = 1.0,
+    res_scale: float = 1.0,
 ) -> list[str]:
     cap = scene["caption_cue"]
     sz = cap["safe_zone"]
-    top_px = int(sz["top_px"])
-    bottom_px = int(sz["bottom_px"])
-    left_px = int(sz["left_px"])
-    right_px = int(sz["right_px"])
+    top_px = int(round(int(sz["top_px"]) * coord_scale))
+    bottom_px = int(round(int(sz["bottom_px"]) * coord_scale))
+    left_px = int(round(int(sz["left_px"]) * coord_scale))
+    right_px = int(round(int(sz["right_px"]) * coord_scale))
     safe_w = width - left_px - right_px
     center_x_expr = f"{left_px}+({safe_w}-text_w)/2"
 
-    cap_font = max(56, int(cap.get("min_font_size_px", 56)))
-    safe_wrap_chars = max(14, int((safe_w - 104) / (cap_font * 0.68)))
+    min_font_for_res = int(round(56 * res_scale))
+    manifest_min_font = int(round(int(cap.get("min_font_size_px", min_font_for_res / coord_scale)) * coord_scale))
+    cap_font = max(min_font_for_res, manifest_min_font)
+    safe_wrap_chars = max(14, int((safe_w - round(104 * res_scale)) / (cap_font * 0.68)))
     max_chars = min(28, int(cap.get("max_chars_per_line", 28)), safe_wrap_chars)
     max_lines = min(2, int(cap.get("max_lines", 2)))
     chunks = chunk_caption_lines(scene["narration_text"], max_chars=max_chars, max_lines=max_lines)
@@ -467,7 +525,10 @@ def build_caption_filters(
     total_w = float(sum(weights))
 
     line_h = int(round(cap_font * 1.28))
-    base_y = height - bottom_px - 60 - (max_lines * line_h)
+    bottom_pad = int(round(60 * res_scale))
+    base_y = height - bottom_px - bottom_pad - (max_lines * line_h)
+    shadow_y = max(2, int(round(4 * res_scale)))
+    box_border = max(8, int(round(18 * res_scale)))
 
     filters: list[str] = []
     cursor = win_start
@@ -483,8 +544,8 @@ def build_caption_filters(
             filters.append(
                 f"drawtext=fontfile='{ff_path(bold_font)}':textfile='{ff_path(ctf)}':"
                 f"fontcolor=white:fontsize={cap_font}:"
-                f"shadowcolor=black@0.85:shadowx=0:shadowy=4:"
-                f"box=1:boxcolor=black@0.58:boxborderw=18:"
+                f"shadowcolor=black@0.85:shadowx=0:shadowy={shadow_y}:"
+                f"box=1:boxcolor=black@0.58:boxborderw={box_border}:"
                 f"x={center_x_expr}:y={base_y + l_idx * line_h}:"
                 f"enable='between(t,{t0:.3f},{t1:.3f})'"
             )
@@ -508,19 +569,27 @@ def render_scene_clip(
     threads: int | None,
     profile: str,
     clean_canvas: bool,
+    out_width: int | None = None,
+    out_height: int | None = None,
+    watermark: tuple[str, str, float] | None = None,
 ) -> str:
-    width = int(manifest["resolution"]["width"])
-    height = int(manifest["resolution"]["height"])
+    manifest_w = int(manifest["resolution"]["width"])
+    manifest_h = int(manifest["resolution"]["height"])
+    width = out_width if out_width is not None else manifest_w
+    height = out_height if out_height is not None else manifest_h
+    coord_scale = width / manifest_w
+    res_scale = width / 1080.0
     fps = int(manifest["fps"])
     dur_frames = int(scene["duration_frames"])
     dur_sec = dur_frames / fps
 
     cap = scene["caption_cue"]
     sz = cap["safe_zone"]
-    top_px = int(sz["top_px"])
-    bottom_px = int(sz["bottom_px"])
-    left_px = int(sz["left_px"])
-    right_px = int(sz["right_px"])
+    top_px = int(round(int(sz["top_px"]) * coord_scale))
+    bottom_px = int(round(int(sz["bottom_px"]) * coord_scale))
+    left_px = int(round(int(sz["left_px"]) * coord_scale))
+    right_px = int(round(int(sz["right_px"]) * coord_scale))
+    scaled_sz = {"top_px": top_px, "bottom_px": bottom_px, "left_px": left_px, "right_px": right_px}
     safe_w = width - left_px - right_px
     safe_h = height - top_px - bottom_px
     center_x_expr = f"{left_px}+({safe_w}-text_w)/2"
@@ -533,25 +602,41 @@ def render_scene_clip(
         headline = scene.get("on_screen_text") or ""
         if headline:
             head_lines = textwrap.wrap(headline, width=20)[:2]
-            head_y = top_px + 54
+            head_y = top_px + int(round(56 * res_scale))
+            head_font = int(round(54 * res_scale))
+            head_step = int(round(68 * res_scale))
+            head_shadow = max(2, int(round(4 * res_scale)))
             for idx, line in enumerate(head_lines):
                 ltf = write_text_file(tmp_dir, f"{scene['id']}_head_{idx}.txt", line)
                 text_filters.append(
                     f"drawtext=fontfile='{ff_path(bold_font)}':textfile='{ff_path(ltf)}':"
-                    f"fontcolor=white:fontsize=54:"
-                    f"shadowcolor=black@0.8:shadowx=0:shadowy=4:"
-                    f"x={center_x_expr}:y={head_y + idx * 68}:"
+                    f"fontcolor=white:fontsize={head_font}:"
+                    f"shadowcolor=black@0.8:shadowx=0:shadowy={head_shadow}:"
+                    f"x={center_x_expr}:y={head_y + idx * head_step}:"
                     f"alpha='if(lt(t,0.35),t/0.35,1)'"
                 )
-        text_filters.extend(build_caption_filters(scene, vo_seg, bold_font, tmp_dir, width, height, dur_sec))
+        text_filters.extend(
+            build_caption_filters(
+                scene, vo_seg, bold_font, tmp_dir, width, height, dur_sec,
+                coord_scale=coord_scale, res_scale=res_scale,
+            )
+        )
+        text_filters.extend(
+            build_watermark_filter(watermark, bold_font, tmp_dir, width, height, scaled_sz, res_scale)
+        )
         # Subtle dip-to-dark transitions at scene cuts for documentary flow
         fade_d = 0.28
         text_filters.append(f"fade=t=in:st=0:d={fade_d:.2f}")
         text_filters.append(f"fade=t=out:st={max(0.0, dur_sec - fade_d):.2f}:d={fade_d:.2f}")
 
         if media_kind == "image":
-            # Upscale prior to zoompan to eliminate subpixel jitter
-            scale_mult = 1.5 if profile == "termux" else 2.0
+            # Upscale prior to zoompan to eliminate subpixel jitter (1.25x at 4K keeps RAM modest)
+            if profile == "termux":
+                scale_mult = 1.5
+            elif width >= 2160:
+                scale_mult = 1.25
+            else:
+                scale_mult = 2.0
             up_w = int(round(width * scale_mult))
             up_h = int(round(height * scale_mult))
             move_hint = str(scene.get("visual_spec", {}).get("camera", {}).get("move", ""))
@@ -597,8 +682,10 @@ def render_scene_clip(
 
         filters: list[str] = []
         if not clean_canvas:
-            filters.append(f"drawbox=x=0:y=0:w={width}:h=14:color=#38bdf8@0.9:t=fill")
-            filters.append(f"drawbox=x={left_px}:y={top_px}:w={safe_w}:h={safe_h}:color=#38bdf8@0.35:t=4")
+            bar_h = int(round(14 * res_scale))
+            border_t = max(2, int(round(4 * res_scale)))
+            filters.append(f"drawbox=x=0:y=0:w={width}:h={bar_h}:color=#38bdf8@0.9:t=fill")
+            filters.append(f"drawbox=x={left_px}:y={top_px}:w={safe_w}:h={safe_h}:color=#38bdf8@0.35:t={border_t}")
 
         title_tf = write_text_file(tmp_dir, f"{scene['id']}_title.txt", manifest["title"])
         meta_tf = write_text_file(
@@ -607,26 +694,39 @@ def render_scene_clip(
         )
         filters.append(
             f"drawtext=fontfile='{ff_path(regular_font)}':textfile='{ff_path(title_tf)}':"
-            f"fontcolor=#94a3b8:fontsize=34:x={center_x_expr}:y={top_px + 44}"
+            f"fontcolor=#94a3b8:fontsize={int(round(34 * res_scale))}:x={center_x_expr}:y={top_px + int(round(56 * res_scale))}"
         )
         filters.append(
             f"drawtext=fontfile='{ff_path(bold_font)}':textfile='{ff_path(meta_tf)}':"
-            f"fontcolor=#38bdf8:fontsize=30:x={center_x_expr}:y={top_px + 100}"
+            f"fontcolor=#38bdf8:fontsize={int(round(30 * res_scale))}:x={center_x_expr}:y={top_px + int(round(112 * res_scale))}"
         )
         headline = scene.get("on_screen_text") or scene["id"]
         for idx, line in enumerate(textwrap.wrap(headline, width=16)[:3]):
             ltf = write_text_file(tmp_dir, f"{scene['id']}_head_{idx}.txt", line)
             filters.append(
                 f"drawtext=fontfile='{ff_path(bold_font)}':textfile='{ff_path(ltf)}':"
-                f"fontcolor=white:fontsize=64:x={center_x_expr}:y={top_px + 440 + idx * 84}"
+                f"fontcolor=white:fontsize={int(round(64 * res_scale))}:x={center_x_expr}:"
+                f"y={top_px + int(round(440 * res_scale)) + idx * int(round(84 * res_scale))}"
             )
-        bar_y = top_px + 860
-        filters.append(f"drawbox=x={left_px + 40}:y={bar_y}:w={safe_w - 80}:h=10:color=#334155@0.9:t=fill")
+        bar_y = top_px + int(round(860 * res_scale))
+        pad_x = int(round(40 * res_scale))
+        filters.append(
+            f"drawbox=x={left_px + pad_x}:y={bar_y}:w={safe_w - 2 * pad_x}:h={int(round(10 * res_scale))}:"
+            f"color=#334155@0.9:t=fill"
+        )
         filters.append(
             f"drawtext=fontfile='{ff_path(bold_font)}':text='Frame %{{frame_num}} / {dur_frames}':"
-            f"fontcolor=#38bdf8:fontsize=46:x={center_x_expr}:y={bar_y + 42}"
+            f"fontcolor=#38bdf8:fontsize={int(round(46 * res_scale))}:x={center_x_expr}:y={bar_y + int(round(42 * res_scale))}"
         )
-        filters.extend(build_caption_filters(scene, vo_seg, bold_font, tmp_dir, width, height, dur_sec))
+        filters.extend(
+            build_caption_filters(
+                scene, vo_seg, bold_font, tmp_dir, width, height, dur_sec,
+                coord_scale=coord_scale, res_scale=res_scale,
+            )
+        )
+        filters.extend(
+            build_watermark_filter(watermark, bold_font, tmp_dir, width, height, scaled_sz, res_scale)
+        )
         cmd = [
             ffmpeg, "-y",
             "-f", "lavfi", "-i", f"color=c={bg_hex}:s={width}x{height}:r={fps}:d={dur_sec:.6f}",
@@ -636,7 +736,7 @@ def render_scene_clip(
     cmd += [
         "-frames:v", str(dur_frames),
         "-c:v", "libx264", "-preset", preset, "-crf", str(crf),
-        "-pix_fmt", "yuv420p", "-r", str(fps), "-video_track_timescale", str(fps * 1000),
+        "-pix_fmt", "yuv420p", "-color_range", "tv", "-r", str(fps), "-video_track_timescale", str(fps * 1000),
     ]
     if threads is not None:
         cmd += ["-threads", str(threads)]
@@ -645,7 +745,14 @@ def render_scene_clip(
     return media_kind
 
 
-def verify_output(ffprobe: str, output_path: Path, expected_dur: float, max_drift_ms: float) -> dict[str, Any]:
+def verify_output(
+    ffprobe: str,
+    output_path: Path,
+    expected_dur: float,
+    max_drift_ms: float,
+    expected_width: int = 1080,
+    expected_height: int = 1920,
+) -> dict[str, Any]:
     def probe(stream_sel: str) -> dict[str, Any]:
         proc = subprocess.run(
             [
@@ -666,8 +773,8 @@ def verify_output(ffprobe: str, output_path: Path, expected_dur: float, max_drif
     a = probe("a:0")
     if v["codec_name"] != "h264" or v["pix_fmt"] != "yuv420p":
         sys.exit(f"ERROR: Unexpected video codec/pix_fmt: {v}")
-    if int(v["width"]) != 1080 or int(v["height"]) != 1920:
-        sys.exit(f"ERROR: Expected 1080x1920, got {v['width']}x{v['height']}")
+    if int(v["width"]) != expected_width or int(v["height"]) != expected_height:
+        sys.exit(f"ERROR: Expected {expected_width}x{expected_height}, got {v['width']}x{v['height']}")
     if a["codec_name"] != "aac" or int(a["sample_rate"]) != 48000 or int(a["channels"]) != 2:
         sys.exit(f"ERROR: Unexpected audio stream: {a}")
 
@@ -697,7 +804,7 @@ def verify_output(ffprobe: str, output_path: Path, expected_dur: float, max_drif
 
 def main() -> int:
     parser = argparse.ArgumentParser(
-        description="Render manifest.json to 1080x1920 final-short.mp4 with real media, Ken Burns motion, and 3-layer audio."
+        description="Render manifest.json to 1080x1920 or 4K 2160x3840 (9:16) MP4 with real media, Ken Burns motion, watermark, and 3-layer audio."
     )
     parser.add_argument("manifest", nargs="?", type=Path, default=DEFAULT_MANIFEST, help="Path to manifest.json")
     parser.add_argument("-o", "--output", type=Path, default=DEFAULT_OUTPUT, help="Output MP4 path")
@@ -707,8 +814,24 @@ def main() -> int:
         default="auto",
         help="Encoding/thermal profile (auto-detects Termux and Kaggle)",
     )
-    parser.add_argument("--video-raw", type=Path, default=None, help="Pre-rendered raw 1080x1920 video to mux")
+    parser.add_argument("--video-raw", type=Path, default=None, help="Pre-rendered raw 9:16 video to mux")
     parser.add_argument("--master-audio", type=Path, default=None, help="Pre-mixed 48kHz master WAV to mux")
+    parser.add_argument(
+        "--target-4k",
+        action="store_true",
+        help="Render or upscale output to 4K 2160x3840 (9:16), proportionally scaling safe zones and typography",
+    )
+    parser.add_argument(
+        "--watermark",
+        type=str,
+        default=None,
+        help="Override watermark text (defaults to manifest watermark.text or 'avi D. Flim'; pass '' to disable)",
+    )
+    parser.add_argument(
+        "--apply-watermark-on-mux",
+        action="store_true",
+        help="Overlay watermark via FFmpeg when using --video-raw (off by default to avoid double-watermarking Remotion outputs)",
+    )
     parser.add_argument("--allow-unmeasured", action="store_true", help="Allow pending_tts drafts (smoke test only)")
     parser.add_argument("--clean-canvas", action="store_true", help="Hide safe-zone guide rectangle on placeholder cards")
     parser.add_argument("--threads", type=int, default=None, help="Override FFmpeg x264 threads")
@@ -741,6 +864,10 @@ def main() -> int:
     out_cfg = manifest["render_target"]["output"]
     manifest_crf = int(out_cfg.get("crf", 20))
     audio_bitrate = str(out_cfg.get("audio_bitrate", "192k"))
+    manifest_w = int(manifest["resolution"]["width"])
+    manifest_h = int(manifest["resolution"]["height"])
+    out_w, out_h = (2160, 3840) if args.target_4k else (manifest_w, manifest_h)
+    watermark = resolve_watermark(manifest, args.watermark)
     fps = int(manifest["fps"])
     scenes = manifest["scenes"]
     total_frames = int(scenes[-1]["end_frame"])
@@ -760,50 +887,85 @@ def main() -> int:
     output_path = args.output.resolve()
     output_path.parent.mkdir(parents=True, exist_ok=True)
 
+    wm_label = watermark[0] if watermark else "disabled"
     print(
         f"Rendering {manifest_path.name} -> {output_path} | profile={profile} | "
+        f"{out_w}x{out_h} | watermark={wm_label!r} | "
         f"{total_frames} frames ({total_sec:.3f}s @ {fps}fps) | preset={preset} crf={crf}"
     )
 
     if args.video_raw:
         if not args.video_raw.is_file():
             sys.exit(f"ERROR: --video-raw not found: {args.video_raw}")
-        if args.master_audio:
-            if not args.master_audio.is_file():
-                sys.exit(f"ERROR: --master-audio not found: {args.master_audio}")
-            run(
-                [
-                    ffmpeg, "-y", "-i", str(args.video_raw), "-i", str(args.master_audio),
-                    "-c:v", "libx264", "-preset", preset, "-pix_fmt", "yuv420p", "-crf", str(crf), "-r", str(fps),
-                    *(["-threads", str(threads)] if threads is not None else []),
-                    "-c:a", "aac", "-b:a", audio_bitrate, "-ar", "48000", "-ac", "2",
-                    "-movflags", "+faststart", "-t", f"{total_sec:.6f}",
-                    str(output_path),
-                ],
-                "mux pre-rendered video and master audio",
-            )
-            audio_mode = "pre_mixed_wav"
-        else:
-            with tempfile.TemporaryDirectory(prefix="render_short_mux_") as tmp_str:
-                master_wav = Path(tmp_str) / "master-audio.wav"
+        with tempfile.TemporaryDirectory(prefix="render_short_mux_") as tmp_str:
+            tmp_dir = Path(tmp_str)
+            if args.master_audio:
+                if not args.master_audio.is_file():
+                    sys.exit(f"ERROR: --master-audio not found: {args.master_audio}")
+                audio_in = args.master_audio
+                audio_mode = "pre_mixed_wav"
+            else:
+                audio_in = tmp_dir / "master-audio.wav"
                 audio_mode = build_audio_track(
                     ffmpeg=ffmpeg,
                     manifest=manifest,
                     search_roots=search_roots,
-                    tmp_dir=Path(tmp_str),
+                    tmp_dir=tmp_dir,
                     total_sec=total_sec,
-                    out_wav=master_wav,
+                    out_wav=audio_in,
                 )
-                run(
-                    [
-                        ffmpeg, "-y", "-i", str(args.video_raw), "-i", str(master_wav),
-                        "-c:v", "copy",
-                        "-c:a", "aac", "-b:a", audio_bitrate, "-ar", "48000", "-ac", "2",
-                        "-movflags", "+faststart", "-t", f"{total_sec:.6f}",
-                        str(output_path),
-                    ],
-                    "mux pre-rendered video with built 3-layer audio",
+
+            probe_raw = subprocess.run(
+                [
+                    ffprobe, "-v", "error", "-select_streams", "v:0",
+                    "-show_entries", "stream=width,height,pix_fmt,codec_name", "-of", "json", str(args.video_raw),
+                ],
+                capture_output=True, text=True, check=True,
+            )
+            raw_streams = json.loads(probe_raw.stdout).get("streams", [])
+            raw_v = raw_streams[0] if raw_streams else {}
+            raw_w = int(raw_v.get("width") or 0)
+            raw_h = int(raw_v.get("height") or 0)
+            needs_scale = raw_w != out_w or raw_h != out_h
+            needs_pix_tv = raw_v.get("pix_fmt") != "yuv420p"
+
+            vf_parts: list[str] = []
+            if needs_scale and needs_pix_tv:
+                vf_parts.append(f"scale={out_w}:{out_h}:flags=lanczos:in_range=full:out_range=tv,format=yuv420p")
+            elif needs_scale:
+                vf_parts.append(f"scale={out_w}:{out_h}:flags=lanczos")
+            elif needs_pix_tv:
+                vf_parts.append("scale=in_range=full:out_range=tv,format=yuv420p")
+
+            if args.apply_watermark_on_mux and watermark is not None:
+                bold_font, _ = find_fonts()
+                coord_scale = out_w / manifest_w
+                res_scale = out_w / 1080.0
+                sz0 = scenes[0]["caption_cue"]["safe_zone"]
+                scaled_sz = {k: int(round(int(sz0[k]) * coord_scale)) for k in ("top_px", "bottom_px", "left_px", "right_px")}
+                vf_parts.extend(
+                    build_watermark_filter(watermark, bold_font, tmp_dir, out_w, out_h, scaled_sz, res_scale)
                 )
+
+            if raw_v.get("codec_name") == "h264" and not vf_parts:
+                v_args = ["-c:v", "copy"]
+            else:
+                v_args = [
+                    *(["-vf", ",".join(vf_parts)] if vf_parts else []),
+                    "-c:v", "libx264", "-preset", preset, "-crf", str(crf),
+                    "-pix_fmt", "yuv420p", "-color_range", "tv", "-r", str(fps),
+                    *(["-threads", str(threads)] if threads is not None else []),
+                ]
+            run(
+                [
+                    ffmpeg, "-y", "-i", str(args.video_raw), "-i", str(audio_in),
+                    *v_args,
+                    "-c:a", "aac", "-b:a", audio_bitrate, "-ar", "48000", "-ac", "2",
+                    "-movflags", "+faststart", "-t", f"{total_sec:.6f}",
+                    str(output_path),
+                ],
+                "mux pre-rendered video with 3-layer audio",
+            )
         visual_summary = "pre_rendered_video"
     else:
         bold_font, regular_font = find_fonts()
@@ -811,7 +973,7 @@ def main() -> int:
         with tempfile.TemporaryDirectory(prefix="render_short_") as tmp_str:
             tmp_dir = Path(tmp_str)
             scrim_png = tmp_dir / "scrim.png"
-            write_cinema_scrim_png(scrim_png, height=int(manifest["resolution"]["height"]))
+            write_cinema_scrim_png(scrim_png, height=out_h)
 
             scene_clips: list[Path] = []
             kinds: list[str] = []
@@ -834,6 +996,9 @@ def main() -> int:
                     threads=threads,
                     profile=profile,
                     clean_canvas=args.clean_canvas,
+                    out_width=out_w,
+                    out_height=out_h,
+                    watermark=watermark,
                 )
                 kinds.append(kind)
                 scene_clips.append(clip)
@@ -871,7 +1036,14 @@ def main() -> int:
                 "mux final-short.mp4",
             )
 
-    stats = verify_output(ffprobe, output_path, expected_dur=total_sec, max_drift_ms=max_drift_ms)
+    stats = verify_output(
+        ffprobe,
+        output_path,
+        expected_dur=total_sec,
+        max_drift_ms=max_drift_ms,
+        expected_width=out_w,
+        expected_height=out_h,
+    )
     print(
         f"VERIFIED: {output_path}\n"
         f"  Specs: {stats['width']}x{stats['height']} {stats['video_codec']}/{stats['pix_fmt']} + "

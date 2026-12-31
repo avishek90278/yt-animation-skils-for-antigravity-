@@ -4,6 +4,7 @@ import manifestJson from './data/manifest.json';
 import type {SceneSpec, VideoManifest, VoiceoverSegment} from './types';
 import {CaptionOverlay} from './components/CaptionOverlay';
 import {SceneHud} from './components/SceneHud';
+import {Watermark} from './components/Watermark';
 import {Scene01OrbitSpin} from './scenes/Scene01OrbitSpin';
 import {Scene02WindVectors} from './scenes/Scene02WindVectors';
 import {Scene03WaveSim} from './scenes/Scene03WaveSim';
@@ -164,6 +165,11 @@ const SceneWrapper: React.FC<{
 
 export const EarthDocumentary: React.FC = () => {
   const voByScene = new Map(manifest.voiceover.segments.map((s) => [s.scene_id, s]));
+  const wm = manifest.watermark;
+  const wmEnabled = wm?.enabled ?? true;
+  const wmText = wm?.text ?? 'avi D. Flim';
+  const wmOpacity = wm?.opacity ?? 0.65;
+
   return (
     <AbsoluteFill style={{backgroundColor: '#02050c'}}>
       {manifest.scenes.map((scene) => (
@@ -176,6 +182,9 @@ export const EarthDocumentary: React.FC = () => {
           <SceneWrapper scene={scene} voSegment={voByScene.get(scene.id)} />
         </Sequence>
       ))}
+      {wmEnabled && (
+        <Watermark text={wmText} topPx={180} leftPx={72} opacity={wmOpacity} />
+      )}
     </AbsoluteFill>
   );
 };
