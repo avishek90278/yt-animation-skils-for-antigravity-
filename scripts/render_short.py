@@ -765,22 +765,46 @@ def main() -> int:
         f"{total_frames} frames ({total_sec:.3f}s @ {fps}fps) | preset={preset} crf={crf}"
     )
 
-    if args.video_raw and args.master_audio:
-        if not args.video_raw.is_file() or not args.master_audio.is_file():
-            sys.exit("ERROR: --video-raw and --master-audio must both exist.")
-        run(
-            [
-                ffmpeg, "-y", "-i", str(args.video_raw), "-i", str(args.master_audio),
-                "-c:v", "libx264", "-preset", preset, "-pix_fmt", "yuv420p", "-crf", str(crf), "-r", str(fps),
-                *(["-threads", str(threads)] if threads is not None else []),
-                "-c:a", "aac", "-b:a", audio_bitrate, "-ar", "48000", "-ac", "2",
-                "-movflags", "+faststart", "-t", f"{total_sec:.6f}",
-                str(output_path),
-            ],
-            "mux pre-rendered video and master audio",
-        )
+    if args.video_raw:
+        if not args.video_raw.is_file():
+            sys.exit(f"ERROR: --video-raw not found: {args.video_raw}")
+        if args.master_audio:
+            if not args.master_audio.is_file():
+                sys.exit(f"ERROR: --master-audio not found: {args.master_audio}")
+            run(
+                [
+                    ffmpeg, "-y", "-i", str(args.video_raw), "-i", str(args.master_audio),
+                    "-c:v", "libx264", "-preset", preset, "-pix_fmt", "yuv420p", "-crf", str(crf), "-r", str(fps),
+                    *(["-threads", str(threads)] if threads is not None else []),
+                    "-c:a", "aac", "-b:a", audio_bitrate, "-ar", "48000", "-ac", "2",
+                    "-movflags", "+faststart", "-t", f"{total_sec:.6f}",
+                    str(output_path),
+                ],
+                "mux pre-rendered video and master audio",
+            )
+            audio_mode = "pre_mixed_wav"
+        else:
+            with tempfile.TemporaryDirectory(prefix="render_short_mux_") as tmp_str:
+                master_wav = Path(tmp_str) / "master-audio.wav"
+                audio_mode = build_audio_track(
+                    ffmpeg=ffmpeg,
+                    manifest=manifest,
+                    search_roots=search_roots,
+                    tmp_dir=Path(tmp_str),
+                    total_sec=total_sec,
+                    out_wav=master_wav,
+                )
+                run(
+                    [
+                        ffmpeg, "-y", "-i", str(args.video_raw), "-i", str(master_wav),
+                        "-c:v", "copy",
+                        "-c:a", "aac", "-b:a", audio_bitrate, "-ar", "48000", "-ac", "2",
+                        "-movflags", "+faststart", "-t", f"{total_sec:.6f}",
+                        str(output_path),
+                    ],
+                    "mux pre-rendered video with built 3-layer audio",
+                )
         visual_summary = "pre_rendered_video"
-        audio_mode = "pre_mixed_wav"
     else:
         bold_font, regular_font = find_fonts()
         vo_by_scene = {s["scene_id"]: s for s in manifest["voiceover"]["segments"]}

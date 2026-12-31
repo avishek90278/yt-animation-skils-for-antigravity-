@@ -1,0 +1,29 @@
+{
+  "name": "earth-stops-rotating-studio-3d",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Deterministic 9:16 (1080x1920, 30fps) Remotion + Three.js 3D science documentary renderer for Kaggle or desktop (manual download only).",
+  "scripts": {
+    "sync-manifest": "node scripts/sync_manifest.mjs",
+    "typecheck": "tsc --noEmit",
+    "studio": "npm run sync-manifest && remotion studio src/index.ts",
+    "render:preview": "npm run sync-manifest && remotion render src/index.ts EarthStopsRotating ../out/earth-3d-preview.mp4 --codec=h264 --pixel-format=yuv420p --scale=0.5 --gl=swangle",
+    "render": "npm run sync-manifest && remotion render src/index.ts EarthStopsRotating ../out/earth-stops-rotating-3d.mp4 --codec=h264 --pixel-format=yuv420p --crf=20 --gl=swangle",
+    "still": "npm run sync-manifest && remotion still src/index.ts EarthStopsRotating"
+  },
+  "dependencies": {
+    "@react-three/fiber": "^8.17.10",
+    "@remotion/cli": "^4.0.220",
+    "@remotion/three": "^4.0.220",
+    "react": "^18.3.1",
+    "react-dom": "^18.3.1",
+    "remotion": "^4.0.220",
+    "three": "^0.169.0"
+  },
+  "devDependencies": {
+    "@types/react": "^18.3.12",
+    "@types/react-dom": "^18.3.1",
+    "@types/three": "^0.169.0",
+    "typescript": "^5.6.3"
+  }
+}
