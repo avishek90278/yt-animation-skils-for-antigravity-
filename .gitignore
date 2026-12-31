@@ -1,7 +1,46 @@
-__pycache__/
-*.py[cod]
-node_modules/
-out/
-.DS_Store
+# Secrets & credentials (PUBLIC repository — never commit)
 .env
 .env.*
+*.key
+*.pem
+*.p12
+*.pfx
+credentials.json
+token.json
+client_secret*.json
+service-account*.json
+
+# Dependencies & caches
+node_modules/
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.pytest_cache/
+.remotion/
+.cache/
+
+# Rendered outputs & large temporary media
+out/
+renders/
+media/
+dist/
+build/
+tmp/
+*.mp4
+*.mov
+*.mkv
+*.webm
+*.avi
+*.wav
+*.mp3
+*.m4a
+*.flac
+*.ogg
+*.zip
+*.tar.gz
+
+# OS / editor artifacts
+.DS_Store
+Thumbs.db
+*.log

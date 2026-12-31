@@ -433,7 +433,7 @@
       "artifact_name": "final-short",
       "include_master_audio_preview": true,
       "include_scene_previews": true,
-      "retention_days": 14
+      "retention_days": 1
     },
     "thermal_guard": {
       "allow_local_mobile_render": false,

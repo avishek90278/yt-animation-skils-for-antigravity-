@@ -255,13 +255,13 @@
         },
         "artifacts": {
           "type": "object",
-          "required": ["upload_as_workflow_artifact", "artifact_name"],
+          "required": ["upload_as_workflow_artifact", "artifact_name", "retention_days"],
           "properties": {
             "upload_as_workflow_artifact": { "type": "boolean", "const": true },
             "artifact_name": { "type": "string", "minLength": 1 },
             "include_master_audio_preview": { "type": "boolean" },
             "include_scene_previews": { "type": "boolean" },
-            "retention_days": { "type": "integer", "minimum": 1, "maximum": 90 }
+            "retention_days": { "type": "integer", "const": 1 }
           }
         },
         "thermal_guard": {

@@ -1,10 +1,10 @@
 name: Render Short (1080x1920 Downloadable Artifact)
 
-# Manual cloud render workflow for 2D/3D/Manim explanation videos.
-# Produces final-short.mp4 (9:16, H.264/AAC) as a downloadable workflow artifact
-# for manual download and manual YouTube upload by the repository owner.
-#
-# Strict policy: NO YouTube Data API v3 calls, NO OAuth flows, NO auto-publish.
+# Minimal manual cloud render workflow for a PUBLIC, secret-free 2D/3D studio.
+# - Runner: standard ubuntu-latest only (never macOS or larger runners)
+# - Artifact retention: 1 day (lean storage)
+# - Output: downloadable out/final-short.mp4 for manual YouTube upload
+# - Strict policy: NO secrets, NO YouTube Data API v3 calls, NO OAuth, NO auto-publish
 
 on:
   workflow_dispatch:
@@ -15,17 +15,18 @@ on:
         default: "templates/explanation-video/manifest.json"
         type: string
       run_mode:
-        description: "validate_only checks manifest structure; render builds final-short.mp4"
+        description: "auto: real render if scaffolded, else 5s FFmpeg starter test clip; render_strict: fail unless measured & scaffolded; validate_only: checks only"
         required: true
-        default: "render"
+        default: "auto"
         type: choice
         options:
-          - render
+          - auto
+          - render_strict
           - validate_only
       upload_preview_assets:
-        description: "Also upload master audio and scene preview files if present"
+        description: "Also upload optional audio/scene preview files if present (retention-days: 1)"
         required: false
-        default: true
+        default: false
         type: boolean
 
 permissions:
@@ -37,9 +38,9 @@ concurrency:
 
 jobs:
   render-short:
-    name: Validate & Render final-short.mp4 (Manual Download Only)
+    name: Secret Scan, Validate & Render final-short.mp4
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 30
 
     steps:
       - name: Checkout repository
@@ -50,93 +51,149 @@ jobs:
         with:
           python-version: "3.12"
 
-      - name: Gate 1 — Validate manifest, audio sync, and manual-download policy
+      - name: Gate 0 — Verify repository contains no committed secrets or credentials
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import pathlib, re, subprocess, sys
+
+          files = subprocess.check_output(["git", "ls-files"], text=True).splitlines()
+
+          forbidden_name_rules = [
+              ("env-file", re.compile(r"(^|/)\.env(\..+)?$")),
+              ("private-key-file", re.compile(r"\.(key|pem|p12|pfx)$", re.I)),
+              ("credential-json", re.compile(r"(^|/)(credentials|token)\.json$", re.I)),
+              ("client-secret-json", re.compile(r"(^|/)(client_secret|service-account).*\.json$", re.I)),
+          ]
+
+          # Patterns split across literals so this scanner never flags itself.
+          content_rules = [
+              ("aws-access-key", re.compile(r"\bAK" + r"IA[0-9A-Z]{16}\b")),
+              ("github-token", re.compile(r"\bgh" + r"[pousr]_[A-Za-z0-9]{30,}\b")),
+              ("github-fine-grained-pat", re.compile(r"\bgithub" + r"_pat_[A-Za-z0-9_]{30,}\b")),
+              ("google-api-key", re.compile(r"\bAI" + r"za[0-9A-Za-z\-_]{35}\b")),
+              ("secret-api-key", re.compile(r"\bsk" + r"-[A-Za-z0-9_\-]{24,}\b")),
+              ("live-secret-key", re.compile(r"\bsk" + r"_live_[A-Za-z0-9]{16,}\b")),
+              ("pem-private-key", re.compile(r"-----BEGIN " + r"(?:RSA |EC |DSA |OPENSSH )?PRIVATE KEY-----")),
+              ("youtube-upload-api", re.compile(r"googleapis\.com" + r"/upload/youtube")),
+              ("youtube-oauth-secret", re.compile(r"YOUTUBE_" + r"(?:CLIENT_ID|CLIENT_SECRET|REFRESH_TOKEN)")),
+          ]
+
+          findings = []
+          for rel in files:
+              for rule, pat in forbidden_name_rules:
+                  if pat.search(rel):
+                      findings.append(f"{rel}: {rule}")
+              p = pathlib.Path(rel)
+              if not p.is_file():
+                  continue
+              try:
+                  text = p.read_text(encoding="utf-8")
+              except (UnicodeDecodeError, OSError):
+                  continue
+              for rule, pat in content_rules:
+                  if pat.search(text):
+                      # Log only path and rule name — never print matched content.
+                      findings.append(f"{rel}: {rule}")
+
+          if findings:
+              print("BLOCKED: Secret/credential hygiene check failed:")
+              for item in findings:
+                  print(f"  - {item}")
+              sys.exit(1)
+
+          print(f"Secret hygiene gate OK ({len(files)} tracked files scanned, 0 findings).")
+          PY
+
+      - name: Gate 1 — Validate manifest, audio sync, and public-repo policies
         env:
           MANIFEST_PATH: ${{ inputs.manifest_path }}
           RUN_MODE: ${{ inputs.run_mode }}
         run: |
           set -euo pipefail
-          if [ "${RUN_MODE}" = "render" ]; then
+          HAS_PROJECT_INPUTS="false"
+          if [ -f out/video-raw.mp4 ] && [ -f out/master-audio.wav ]; then
+            HAS_PROJECT_INPUTS="true"
+          fi
+
+          if [ "${RUN_MODE}" = "render_strict" ] || { [ "${RUN_MODE}" = "auto" ] && [ "${HAS_PROJECT_INPUTS}" = "true" ]; }; then
             python3 .agents/skills/audio-sync-pipeline/scripts/validate_sync.py \
               "${MANIFEST_PATH}" --require-measured
+            RENDER_KIND="production"
           else
             python3 .agents/skills/audio-sync-pipeline/scripts/validate_sync.py \
               "${MANIFEST_PATH}"
+            RENDER_KIND="starter_test"
           fi
 
           python3 - <<'PY'
           import json, os, pathlib, sys
           manifest = json.loads(pathlib.Path(os.environ["MANIFEST_PATH"]).read_text(encoding="utf-8"))
           if manifest.get("upload_mode") != "manual_download_only":
-              sys.exit(f"BLOCKED: upload_mode must be 'manual_download_only', got {manifest.get('upload_mode')!r}")
-          if manifest["render_target"]["mode"] != "cloud_only":
+              sys.exit("BLOCKED: upload_mode must be 'manual_download_only'")
+          rt = manifest["render_target"]
+          if rt.get("mode") != "cloud_only":
               sys.exit("BLOCKED: render_target.mode must be 'cloud_only'")
-          if manifest["render_target"]["thermal_guard"]["allow_local_mobile_render"] is not False:
+          if rt["thermal_guard"].get("allow_local_mobile_render") is not False:
               sys.exit("BLOCKED: allow_local_mobile_render must be false")
+          if rt["artifacts"].get("retention_days") != 1:
+              sys.exit("BLOCKED: render_target.artifacts.retention_days must be 1")
           for bad_key in ("publish", "youtube_upload", "auto_publish", "oauth", "api_upload"):
-              if bad_key in manifest or bad_key in manifest["render_target"]:
+              if bad_key in manifest or bad_key in rt:
                   sys.exit(f"BLOCKED: forbidden automated upload key '{bad_key}' found")
-          print("Policy gate OK: manual_download_only | cloud_only | no automated upload.")
+          print("Policy gate OK: manual_download_only | cloud_only | retention_days=1.")
           PY
 
-      - name: Set up Node.js 22 (Remotion / Three.js)
-        if: ${{ inputs.run_mode == 'render' }}
-        uses: actions/setup-node@v4
-        with:
-          node-version: "22"
+          echo "RENDER_KIND=${RENDER_KIND}" >> "${GITHUB_ENV}"
 
-      - name: Install FFmpeg and jq
-        if: ${{ inputs.run_mode == 'render' }}
+      - name: Install FFmpeg, jq, and DejaVu font (for starter test clip)
+        if: ${{ inputs.run_mode != 'validate_only' }}
         run: |
           set -euo pipefail
           sudo apt-get update
-          sudo apt-get install -y --no-install-recommends ffmpeg jq
+          sudo apt-get install -y --no-install-recommends ffmpeg jq fonts-dejavu-core
 
-      - name: Render Manim & Remotion/Three.js passes (project hook)
-        if: ${{ inputs.run_mode == 'render' }}
+      - name: Render final-short.mp4 (production mux or FFmpeg starter test clip)
+        if: ${{ inputs.run_mode != 'validate_only' }}
         env:
           MANIFEST_PATH: ${{ inputs.manifest_path }}
         run: |
           set -euo pipefail
           mkdir -p out out/previews
-          # Plug in your project's deterministic engine render commands here:
-          # 1. Optional Manim transparent overlay pass:
-          #    manim render --resolution 1080,1920 --fps 30 --transparent -o manim_overlay.mov manim/scene.py SceneName
-          # 2. Remotion (+ @remotion/three) master composition render with software WebGL fallback:
-          #    npx remotion render src/index.ts Main out/video-raw.mp4 \
-          #      --codec=h264 --pixel-format=yuv420p --width=1080 --height=1920 --gl=swangle
-          # 3. 3-layer audio mix (see .agents/skills/audio-sync-pipeline/SKILL.md) -> out/master-audio.wav
-          if [ ! -f out/video-raw.mp4 ] || [ ! -f out/master-audio.wav ]; then
-            echo "Project render hook incomplete: expected out/video-raw.mp4 and out/master-audio.wav for ${MANIFEST_PATH}."
-            exit 1
-          fi
 
-      - name: Mux video and 3-layer master audio to final-short.mp4
-        if: ${{ inputs.run_mode == 'render' }}
-        env:
-          MANIFEST_PATH: ${{ inputs.manifest_path }}
-        run: |
-          set -euo pipefail
+          FPS="$(jq -r '.fps' "${MANIFEST_PATH}")"
           CRF="$(jq -r '.render_target.output.crf // 20' "${MANIFEST_PATH}")"
           AUDIO_BITRATE="$(jq -r '.render_target.output.audio_bitrate // "192k"' "${MANIFEST_PATH}")"
-          FPS="$(jq -r '.fps' "${MANIFEST_PATH}")"
           ARTIFACT_NAME="$(jq -r '.render_target.artifacts.artifact_name // "final-short"' "${MANIFEST_PATH}")"
-          RETENTION_DAYS="$(jq -r '.render_target.artifacts.retention_days // 14' "${MANIFEST_PATH}")"
 
-          mkdir -p out
-          ffmpeg -y -i out/video-raw.mp4 -i out/master-audio.wav \
-            -c:v libx264 -pix_fmt yuv420p -crf "${CRF}" -r "${FPS}" \
-            -c:a aac -b:a "${AUDIO_BITRATE}" -ar 48000 -ac 2 \
-            -movflags +faststart -shortest \
-            out/final-short.mp4
+          if [ "${RENDER_KIND}" = "production" ]; then
+            if [ ! -f out/video-raw.mp4 ] || [ ! -f out/master-audio.wav ]; then
+              echo "BLOCKED: render_strict requires out/video-raw.mp4 and out/master-audio.wav."
+              exit 1
+            fi
+            ffmpeg -y -i out/video-raw.mp4 -i out/master-audio.wav \
+              -c:v libx264 -pix_fmt yuv420p -crf "${CRF}" -r "${FPS}" \
+              -c:a aac -b:a "${AUDIO_BITRATE}" -ar 48000 -ac 2 \
+              -movflags +faststart -shortest \
+              out/final-short.mp4
+          else
+            echo "Full project outputs not scaffolded yet — generating 5s 1080x1920 starter test clip via FFmpeg."
+            ffmpeg -y \
+              -f lavfi -i "color=c=#0f172a:s=1080x1920:r=${FPS}:d=5" \
+              -f lavfi -i "sine=frequency=440:sample_rate=48000:duration=5" \
+              -f lavfi -i "sine=frequency=220:sample_rate=48000:duration=5" \
+              -filter_complex "[0:v]drawbox=x=72:y=180:w=864:h=1420:color=#38bdf8@0.35:t=4,drawtext=fontfile=/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf:text='2D/3D Video Studio':fontcolor=white:fontsize=68:x=(w-text_w)/2:y=780,drawtext=fontfile=/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf:text='Starter Test Clip 1080x1920':fontcolor=#cbd5e1:fontsize=38:x=(w-text_w)/2:y=890,drawtext=fontfile=/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf:text='Frame %{frame_num}':fontcolor=#38bdf8:fontsize=52:x=(w-text_w)/2:y=1000[v];[1:a]volume=0.06,afade=t=in:st=0:d=0.3,afade=t=out:st=4.4:d=0.6[a1];[2:a]volume=0.08,afade=t=in:st=0:d=0.4,afade=t=out:st=4.2:d=0.8[a2];[a1][a2]amix=inputs=2:duration=first:normalize=0,aformat=sample_rates=48000:channel_layouts=stereo,loudnorm=I=-14:TP=-1.0:LRA=7,aresample=48000,apad=whole_dur=5,atrim=0:5[a]" \
+              -map "[v]" -map "[a]" \
+              -c:v libx264 -pix_fmt yuv420p -crf "${CRF}" -r "${FPS}" \
+              -c:a aac -b:a "${AUDIO_BITRATE}" -ar 48000 -ac 2 \
+              -movflags +faststart -t 5 \
+              out/final-short.mp4
+          fi
 
-          {
-            echo "ARTIFACT_NAME=${ARTIFACT_NAME}"
-            echo "RETENTION_DAYS=${RETENTION_DAYS}"
-          } >> "${GITHUB_ENV}"
+          echo "ARTIFACT_NAME=${ARTIFACT_NAME}" >> "${GITHUB_ENV}"
 
       - name: Gate 2 — Verify final-short.mp4 specs and A/V sync drift
-        if: ${{ inputs.run_mode == 'render' }}
+        if: ${{ inputs.run_mode != 'validate_only' }}
         env:
           MANIFEST_PATH: ${{ inputs.manifest_path }}
         run: |
@@ -145,6 +202,7 @@ jobs:
           import json, os, pathlib, subprocess, sys
           manifest = json.loads(pathlib.Path(os.environ["MANIFEST_PATH"]).read_text(encoding="utf-8"))
           out_path = "out/final-short.mp4"
+          render_kind = os.environ["RENDER_KIND"]
           max_drift_ms = float(manifest["sync_policy"].get("max_total_drift_ms", 50))
           expected_fps = int(manifest["fps"])
 
@@ -173,32 +231,39 @@ jobs:
           v_dur = float(v["duration"])
           a_dur = float(a["duration"])
           drift_ms = abs(v_dur - a_dur) * 1000.0
-          expected_dur = manifest["scenes"][-1]["end_frame"] / expected_fps
+          expected_dur = (
+              manifest["scenes"][-1]["end_frame"] / expected_fps
+              if render_kind == "production"
+              else 5.0
+          )
           total_drift_ms = abs(v_dur - expected_dur) * 1000.0
 
           assert drift_ms <= max_drift_ms, f"A/V drift {drift_ms:.1f}ms > {max_drift_ms}ms"
           assert total_drift_ms <= max_drift_ms, f"Timeline drift {total_drift_ms:.1f}ms > {max_drift_ms}ms"
-          print(f"VERIFIED: {out_path} 1080x1920 h264/aac | A/V drift={drift_ms:.1f}ms | Timeline drift={total_drift_ms:.1f}ms")
+          print(
+              f"VERIFIED ({render_kind}): {out_path} 1080x1920 h264/aac | "
+              f"duration={v_dur:.3f}s | A/V drift={drift_ms:.1f}ms | Target drift={total_drift_ms:.1f}ms"
+          )
           PY
 
-      - name: Upload final-short.mp4 artifact (manual download)
-        if: ${{ inputs.run_mode == 'render' }}
+      - name: Upload final-short.mp4 artifact (manual download, 1-day retention)
+        if: ${{ inputs.run_mode != 'validate_only' }}
         uses: actions/upload-artifact@v4
         with:
           name: ${{ env.ARTIFACT_NAME || 'final-short' }}
           path: |
             out/final-short.mp4
             ${{ inputs.manifest_path }}
-          retention-days: ${{ env.RETENTION_DAYS || 14 }}
+          retention-days: 1
           if-no-files-found: error
 
-      - name: Upload optional audio and scene preview artifacts
-        if: ${{ inputs.run_mode == 'render' && inputs.upload_preview_assets == true }}
+      - name: Upload optional preview assets (1-day retention)
+        if: ${{ inputs.run_mode != 'validate_only' && inputs.upload_preview_assets == true }}
         uses: actions/upload-artifact@v4
         with:
           name: preview-assets
           path: |
             out/master-audio.wav
             out/previews/**
-          retention-days: 7
+          retention-days: 1
           if-no-files-found: ignore

@@ -18,4 +18,4 @@ Copy this folder when starting a new 2D/3D/Manim explanation video meant for **m
    ```bash
    python3 .agents/skills/audio-sync-pipeline/scripts/validate_sync.py path/to/your/manifest.json --require-measured --probe-files
    ```
-4. Trigger `.github/workflows/render-short.yml` manually (`workflow_dispatch`) in GitHub Actions to produce `final-short.mp4` (`1080x1920`, `9:16`) as a downloadable artifact. No YouTube API or OAuth configuration is used.
+4. Trigger `.github/workflows/render-short.yml` manually (`workflow_dispatch`) on standard `ubuntu-latest` in GitHub Actions to run secret hygiene checks and produce `final-short.mp4` (`1080x1920`, `9:16`, or a 5s FFmpeg starter test clip if the full project isn't scaffolded yet) as a downloadable artifact (`retention-days: 1`). No YouTube API, OAuth, or secrets are used.

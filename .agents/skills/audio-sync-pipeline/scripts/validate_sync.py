@@ -395,6 +395,10 @@ def validate(
         errors.append("render_target.artifacts.upload_as_workflow_artifact must be true")
     if not str(artifacts.get("artifact_name", "")).strip():
         errors.append("render_target.artifacts.artifact_name must be non-empty")
+    if artifacts.get("retention_days") != 1:
+        errors.append(
+            f"render_target.artifacts.retention_days must be 1 for lean public-repo storage (got {artifacts.get('retention_days')!r})"
+        )
 
     tg = rt.get("thermal_guard", {})
     if tg.get("allow_local_mobile_render") is not False:
