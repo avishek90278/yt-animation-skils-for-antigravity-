@@ -19,7 +19,7 @@ Converts a topic into a deterministic, machine-validated `manifest.json` storybo
 Always execute in this fixed order:
 1. **`video-director-2d-3d`** (this skill): Topic -> `manifest.json` storyboard, engine routing, timing cues, mobile-readable caption rules.
 2. **`audio-sync-pipeline`**: Enforce the 3-layer audio plan (VO, SFX, ducked BGM) and align exact frame counts to measured narration audio before rendering.
-3. **`cloud-render-gate`**: Configure GitHub Actions (`workflow_dispatch`) cloud rendering to produce a downloadable `1080x1920` (`9:16`) `final-short.mp4` artifact for manual download and manual upload by the owner.
+3. **`cloud-render-gate`**: Configure off-device rendering (GitHub Actions `workflow_dispatch`, Kaggle Notebook, or lightweight Termux FFmpeg via `scripts/render_short.py`) to produce a downloadable `1080x1920` (`9:16`) `final-short.mp4` for manual download and manual upload by the owner.
 
 Start from the repository template at [manifest.json](../../../templates/explanation-video/manifest.json) and validate against [manifest.schema.json](../../../templates/explanation-video/manifest.schema.json).
 

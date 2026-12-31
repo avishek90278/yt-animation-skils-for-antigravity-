@@ -16,12 +16,14 @@ Whenever a user asks to plan, script, storyboard, add audio/sync to, or render a
      python3 .agents/skills/audio-sync-pipeline/scripts/validate_sync.py <manifest.json> --require-measured
      ```
 3. **`cloud-render-gate`** (`.agents/skills/cloud-render-gate/SKILL.md`)
-   - Use `.github/workflows/render-short.yml` (`workflow_dispatch`, standard `ubuntu-latest` runner only) to render `1080x1920` (`9:16`) H.264/AAC `final-short.mp4` off-device and upload it as a downloadable artifact with `retention-days: 1`.
+   - Render `1080x1920` (`9:16`) H.264/AAC `final-short.mp4` via any supported manual-download backend:
+     - **Offline / External single script** (`scripts/render_short.py`): Kaggle Notebooks (`--profile kaggle`) or lightweight Termux FFmpeg (`--profile termux`).
+     - **GitHub Actions** (`.github/workflows/render-short.yml`, `workflow_dispatch`, standard `ubuntu-latest` only, `retention-days: 1`).
 
 ## Non-Negotiable Public-Repo Security & Billing Invariants
 
 - **Public & secret-free**: Never write, commit, or log API keys, tokens, credentials, `.env*` files, `*.key`, `*.pem`, `credentials.json`, `token.json`, or personal data.
 - **Manual download and manual upload only**: Always keep `"upload_mode": "manual_download_only"`. Do NOT create YouTube Data API v3 upload scripts, OAuth flows, or auto-publish code.
-- **Lean cloud billing**: GitHub Actions MUST run on standard `ubuntu-latest` only (never macOS or larger runners) and set `retention-days: 1` on every `actions/upload-artifact` step.
-- **No heavy mobile/local rendering**: Keep `render_target.mode: "cloud_only"` and `thermal_guard.allow_local_mobile_render: false`.
+- **Lean cloud billing**: When using GitHub Actions, run on standard `ubuntu-latest` only (never macOS or larger runners) and set `retention-days: 1` on every `actions/upload-artifact` step.
+- **No heavy mobile/local 3D rendering**: Keep `thermal_guard.allow_local_mobile_render: false` (heavy Remotion/Three.js/Manim passes run on Kaggle or cloud). Lightweight FFmpeg-only rendering/muxing is allowed under `provider: "termux_ffmpeg"` (`mode: "offline_external"`) with `-preset veryfast -threads 2`.
 - **Single source of truth**: `manifest.json` drives scenes, timing, audio cues, captions, and render settings (`templates/explanation-video/manifest.schema.json`).

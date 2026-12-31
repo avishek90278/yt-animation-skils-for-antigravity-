@@ -10,7 +10,7 @@ description: >-
 
 # Audio Sync Pipeline
 
-Enforces a 3-layer broadcast-ready audio mix and verifies exact frame-to-audio alignment in `manifest.json` before any cloud video render is permitted.
+Enforces a 3-layer broadcast-ready audio mix and verifies exact frame-to-audio alignment in `manifest.json` before any video render is permitted on GitHub Actions, Kaggle, or Termux FFmpeg (`scripts/render_short.py`).
 
 ## The 3-Layer Audio Architecture
 

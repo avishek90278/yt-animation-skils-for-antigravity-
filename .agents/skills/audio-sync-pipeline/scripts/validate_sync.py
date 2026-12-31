@@ -29,7 +29,16 @@ ALLOWED_SFX_TRIGGERS = {
     "camera_move",
     "cta",
 }
-ALLOWED_RENDER_PROVIDERS = {"github_actions", "cloud_run_job", "remotion_lambda", "modal"}
+ALLOWED_RENDER_PROVIDERS = {
+    "github_actions",
+    "kaggle",
+    "termux_ffmpeg",
+    "cloud_run_job",
+    "remotion_lambda",
+    "modal",
+}
+ALLOWED_RENDER_MODES = {"cloud_only", "offline_external"}
+HEAVY_MOBILE_ENGINES = {"threejs", "manim", "hybrid"}
 FORBIDDEN_PUBLISH_KEYS = {"publish", "youtube_upload", "auto_publish", "oauth", "api_upload"}
 
 
@@ -373,10 +382,21 @@ def validate(
     for bad_key in FORBIDDEN_PUBLISH_KEYS:
         if bad_key in rt:
             errors.append(f"render_target: forbidden automated upload key '{bad_key}' present")
-    if rt.get("mode") != "cloud_only":
-        errors.append("render_target.mode must be 'cloud_only'")
-    if rt.get("provider") not in ALLOWED_RENDER_PROVIDERS:
+    mode = rt.get("mode")
+    provider = rt.get("provider")
+    if mode not in ALLOWED_RENDER_MODES:
+        errors.append(f"render_target.mode must be one of {sorted(ALLOWED_RENDER_MODES)}")
+    if provider not in ALLOWED_RENDER_PROVIDERS:
         errors.append(f"render_target.provider must be one of {sorted(ALLOWED_RENDER_PROVIDERS)}")
+    if provider in ALLOWED_RENDER_PROVIDERS and provider != "termux_ffmpeg" and mode != "cloud_only":
+        errors.append(f"render_target.mode must be 'cloud_only' when provider is '{provider}'")
+    if provider == "termux_ffmpeg":
+        heavy = [sc["id"] for sc in scenes if sc.get("engine") in HEAVY_MOBILE_ENGINES]
+        if heavy:
+            warnings.append(
+                f"provider 'termux_ffmpeg' is intended for lightweight FFmpeg-only renders/muxing; "
+                f"offload heavy scenes {heavy} to 'kaggle' or 'github_actions' first"
+            )
 
     out = rt.get("output", {})
     if (
@@ -391,8 +411,10 @@ def validate(
         errors.append("render_target.output must target 1080x1920 (9:16) MP4, yuv420p, matching fps, 48000Hz audio")
 
     artifacts = rt.get("artifacts", {})
-    if artifacts.get("upload_as_workflow_artifact") is not True:
-        errors.append("render_target.artifacts.upload_as_workflow_artifact must be true")
+    if provider == "github_actions" and artifacts.get("upload_as_workflow_artifact") is not True:
+        errors.append(
+            "render_target.artifacts.upload_as_workflow_artifact must be true for provider 'github_actions'"
+        )
     if not str(artifacts.get("artifact_name", "")).strip():
         errors.append("render_target.artifacts.artifact_name must be non-empty")
     if artifacts.get("retention_days") != 1:
