@@ -1,0 +1,288 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://example.local/schemas/explanation-video-manifest.schema.json",
+  "title": "Explanation Video Manifest (Manual Download Only)",
+  "description": "Deterministic manifest contract shared by video-director-2d-3d, audio-sync-pipeline, and cloud-render-gate. Strictly forbids automated upload configuration.",
+  "type": "object",
+  "required": [
+    "schema_version",
+    "project_id",
+    "title",
+    "topic",
+    "fps",
+    "resolution",
+    "upload_mode",
+    "sync_policy",
+    "scenes",
+    "voiceover",
+    "sfx",
+    "bgm",
+    "render_target"
+  ],
+  "properties": {
+    "schema_version": { "type": "string", "const": "1.0.0" },
+    "project_id": { "type": "string", "pattern": "^[a-z0-9-]+$" },
+    "title": { "type": "string", "minLength": 1 },
+    "topic": { "type": "string", "minLength": 1 },
+    "language": { "type": "string", "default": "en-US" },
+    "fps": { "type": "integer", "enum": [24, 30, 60] },
+    "resolution": {
+      "type": "object",
+      "required": ["width", "height", "aspect_ratio"],
+      "properties": {
+        "width": { "type": "integer", "const": 1080 },
+        "height": { "type": "integer", "const": 1920 },
+        "aspect_ratio": { "type": "string", "const": "9:16" }
+      }
+    },
+    "upload_mode": {
+      "type": "string",
+      "const": "manual_download_only"
+    },
+    "sync_policy": {
+      "type": "object",
+      "required": ["frame_tolerance", "max_total_drift_ms", "require_measured_tts_before_render"],
+      "properties": {
+        "frame_tolerance": { "type": "integer", "minimum": 0, "maximum": 2 },
+        "max_total_drift_ms": { "type": "number", "minimum": 1, "maximum": 50 },
+        "require_measured_tts_before_render": { "type": "boolean", "const": true }
+      }
+    },
+    "scenes": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": [
+          "id",
+          "order",
+          "purpose",
+          "engine",
+          "start_frame",
+          "end_frame",
+          "duration_frames",
+          "duration_sec",
+          "narration_text",
+          "visual_spec",
+          "transition_out",
+          "caption_cue"
+        ],
+        "properties": {
+          "id": { "type": "string", "minLength": 1 },
+          "order": { "type": "integer", "minimum": 1 },
+          "purpose": {
+            "type": "string",
+            "enum": ["hook", "concept", "mechanism", "proof", "example", "recap", "cta"]
+          },
+          "engine": { "type": "string", "enum": ["remotion", "threejs", "manim", "hybrid"] },
+          "layers": {
+            "type": "array",
+            "minItems": 2,
+            "items": { "type": "string", "enum": ["remotion", "threejs", "manim"] }
+          },
+          "start_frame": { "type": "integer", "minimum": 0 },
+          "end_frame": { "type": "integer", "minimum": 1 },
+          "duration_frames": { "type": "integer", "minimum": 1 },
+          "duration_sec": { "type": "number", "exclusiveMinimum": 0 },
+          "narration_text": { "type": "string", "minLength": 1 },
+          "on_screen_text": { "type": "string" },
+          "visual_spec": {
+            "type": "object",
+            "required": ["summary"],
+            "properties": {
+              "summary": { "type": "string" },
+              "camera": { "type": "object" },
+              "assets": { "type": "array", "items": { "type": "string" } },
+              "palette_role": { "type": "string" }
+            }
+          },
+          "transition_out": {
+            "type": "object",
+            "required": ["type", "duration_frames"],
+            "properties": {
+              "type": { "type": "string", "enum": ["cut", "crossfade", "whip", "zoom"] },
+              "duration_frames": { "type": "integer", "minimum": 0 }
+            }
+          },
+          "caption_cue": {
+            "type": "object",
+            "required": ["style", "safe_zone", "max_chars_per_line", "max_lines", "max_cps"],
+            "properties": {
+              "style": { "type": "string", "enum": ["word-highlight-pop", "line-fade", "bottom-pill"] },
+              "safe_zone": {
+                "type": "object",
+                "required": ["top_px", "bottom_px", "left_px", "right_px"],
+                "properties": {
+                  "top_px": { "type": "integer", "minimum": 180 },
+                  "bottom_px": { "type": "integer", "minimum": 320 },
+                  "left_px": { "type": "integer", "minimum": 72 },
+                  "right_px": { "type": "integer", "minimum": 144 }
+                }
+              },
+              "min_font_size_px": { "type": "integer", "minimum": 56 },
+              "max_chars_per_line": { "type": "integer", "maximum": 28 },
+              "max_lines": { "type": "integer", "maximum": 2 },
+              "max_cps": { "type": "number", "maximum": 17.0 }
+            }
+          }
+        }
+      }
+    },
+    "voiceover": {
+      "type": "object",
+      "required": ["provider", "voice_id", "sample_rate_hz", "channels", "target_lufs", "segments"],
+      "properties": {
+        "provider": { "type": "string", "minLength": 1 },
+        "voice_id": { "type": "string", "minLength": 1 },
+        "language": { "type": "string" },
+        "sample_rate_hz": { "type": "integer", "const": 48000 },
+        "channels": { "type": "integer", "const": 1 },
+        "target_lufs": { "type": "number" },
+        "speed": { "type": "number", "minimum": 0.85, "maximum": 1.15 },
+        "pad_start_sec": { "type": "number", "minimum": 0 },
+        "pad_end_sec": { "type": "number", "minimum": 0 },
+        "segments": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "object",
+            "required": [
+              "scene_id",
+              "audio_file",
+              "text",
+              "measured_duration_sec",
+              "offset_in_scene_sec",
+              "alignment_status"
+            ],
+            "properties": {
+              "scene_id": { "type": "string" },
+              "audio_file": { "type": "string" },
+              "text": { "type": "string" },
+              "measured_duration_sec": { "type": ["number", "null"], "exclusiveMinimum": 0 },
+              "offset_in_scene_sec": { "type": "number", "minimum": 0 },
+              "start_sec": { "type": ["number", "null"], "minimum": 0 },
+              "end_sec": { "type": ["number", "null"], "minimum": 0 },
+              "alignment_status": { "type": "string", "enum": ["pending_tts", "aligned", "needs_retiming"] }
+            }
+          }
+        }
+      }
+    },
+    "sfx": {
+      "type": "object",
+      "required": ["target_peak_dbfs", "sample_rate_hz", "cues"],
+      "properties": {
+        "target_peak_dbfs": { "type": "number", "maximum": -6.0 },
+        "sample_rate_hz": { "type": "integer", "const": 48000 },
+        "cues": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["id", "scene_id", "trigger_type", "file", "at_frame", "at_sec", "duration_sec", "gain_db", "fade_out_sec"],
+            "properties": {
+              "id": { "type": "string" },
+              "scene_id": { "type": "string" },
+              "trigger_type": {
+                "type": "string",
+                "enum": ["scene_enter", "transition", "reveal", "emphasis", "equation_write", "camera_move", "cta"]
+              },
+              "file": { "type": "string" },
+              "at_frame": { "type": "integer", "minimum": 0 },
+              "at_sec": { "type": "number", "minimum": 0 },
+              "duration_sec": { "type": "number", "exclusiveMinimum": 0 },
+              "gain_db": { "type": "number", "maximum": -3.0 },
+              "fade_out_sec": { "type": "number", "minimum": 0.02 }
+            }
+          }
+        }
+      }
+    },
+    "bgm": {
+      "type": "object",
+      "required": ["file", "license", "sample_rate_hz", "base_gain_db", "ducked_gain_db", "fade_in_sec", "fade_out_sec", "ducking"],
+      "properties": {
+        "file": { "type": "string" },
+        "license": { "type": "string", "minLength": 2 },
+        "sample_rate_hz": { "type": "integer", "const": 48000 },
+        "channels": { "type": "integer", "const": 2 },
+        "loop": { "type": "boolean" },
+        "bpm": { "type": "number" },
+        "base_gain_db": { "type": "number" },
+        "ducked_gain_db": { "type": "number" },
+        "fade_in_sec": { "type": "number", "minimum": 0.25 },
+        "fade_out_sec": { "type": "number", "minimum": 1.0 },
+        "ducking": {
+          "type": "object",
+          "required": ["enabled", "mode", "threshold", "ratio", "attack_ms", "release_ms"],
+          "properties": {
+            "enabled": { "type": "boolean", "const": true },
+            "mode": { "type": "string", "const": "sidechaincompress" },
+            "threshold": { "type": "number", "exclusiveMinimum": 0 },
+            "ratio": { "type": "number", "minimum": 2 },
+            "attack_ms": { "type": "number", "minimum": 1 },
+            "release_ms": { "type": "number", "minimum": 50 },
+            "makeup_gain_db": { "type": "number" }
+          }
+        }
+      }
+    },
+    "render_target": {
+      "type": "object",
+      "required": ["mode", "provider", "output", "artifacts", "thermal_guard", "mix_targets"],
+      "additionalProperties": false,
+      "properties": {
+        "mode": { "type": "string", "const": "cloud_only" },
+        "provider": { "type": "string", "enum": ["github_actions", "cloud_run_job", "remotion_lambda", "modal"] },
+        "workflow_file": { "type": "string" },
+        "output": {
+          "type": "object",
+          "required": ["path", "container", "width", "height", "aspect_ratio", "fps", "video_codec", "pixel_format", "audio_codec", "audio_sample_rate_hz", "faststart"],
+          "properties": {
+            "path": { "type": "string" },
+            "container": { "type": "string", "const": "mp4" },
+            "width": { "type": "integer", "const": 1080 },
+            "height": { "type": "integer", "const": 1920 },
+            "aspect_ratio": { "type": "string", "const": "9:16" },
+            "fps": { "type": "integer", "enum": [24, 30, 60] },
+            "video_codec": { "type": "string", "const": "libx264" },
+            "pixel_format": { "type": "string", "const": "yuv420p" },
+            "crf": { "type": "integer", "minimum": 14, "maximum": 28 },
+            "audio_codec": { "type": "string", "const": "aac" },
+            "audio_bitrate": { "type": "string" },
+            "audio_sample_rate_hz": { "type": "integer", "const": 48000 },
+            "faststart": { "type": "boolean", "const": true }
+          }
+        },
+        "artifacts": {
+          "type": "object",
+          "required": ["upload_as_workflow_artifact", "artifact_name"],
+          "properties": {
+            "upload_as_workflow_artifact": { "type": "boolean", "const": true },
+            "artifact_name": { "type": "string", "minLength": 1 },
+            "include_master_audio_preview": { "type": "boolean" },
+            "include_scene_previews": { "type": "boolean" },
+            "retention_days": { "type": "integer", "minimum": 1, "maximum": 90 }
+          }
+        },
+        "thermal_guard": {
+          "type": "object",
+          "required": ["allow_local_mobile_render", "max_local_preview_height", "max_local_preview_fps"],
+          "properties": {
+            "allow_local_mobile_render": { "type": "boolean", "const": false },
+            "max_local_preview_height": { "type": "integer", "maximum": 720 },
+            "max_local_preview_fps": { "type": "integer", "maximum": 15 }
+          }
+        },
+        "mix_targets": {
+          "type": "object",
+          "required": ["integrated_lufs", "true_peak_dbtp", "loudness_range_lu"],
+          "properties": {
+            "integrated_lufs": { "type": "number" },
+            "true_peak_dbtp": { "type": "number", "maximum": -1.0 },
+            "loudness_range_lu": { "type": "number" }
+          }
+        }
+      }
+    }
+  }
+}

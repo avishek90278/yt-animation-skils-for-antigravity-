@@ -1,0 +1,204 @@
+name: Render Short (1080x1920 Downloadable Artifact)
+
+# Manual cloud render workflow for 2D/3D/Manim explanation videos.
+# Produces final-short.mp4 (9:16, H.264/AAC) as a downloadable workflow artifact
+# for manual download and manual YouTube upload by the repository owner.
+#
+# Strict policy: NO YouTube Data API v3 calls, NO OAuth flows, NO auto-publish.
+
+on:
+  workflow_dispatch:
+    inputs:
+      manifest_path:
+        description: "Path to manifest.json"
+        required: true
+        default: "templates/explanation-video/manifest.json"
+        type: string
+      run_mode:
+        description: "validate_only checks manifest structure; render builds final-short.mp4"
+        required: true
+        default: "render"
+        type: choice
+        options:
+          - render
+          - validate_only
+      upload_preview_assets:
+        description: "Also upload master audio and scene preview files if present"
+        required: false
+        default: true
+        type: boolean
+
+permissions:
+  contents: read
+
+concurrency:
+  group: render-short-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  render-short:
+    name: Validate & Render final-short.mp4 (Manual Download Only)
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Gate 1 — Validate manifest, audio sync, and manual-download policy
+        env:
+          MANIFEST_PATH: ${{ inputs.manifest_path }}
+          RUN_MODE: ${{ inputs.run_mode }}
+        run: |
+          set -euo pipefail
+          if [ "${RUN_MODE}" = "render" ]; then
+            python3 .agents/skills/audio-sync-pipeline/scripts/validate_sync.py \
+              "${MANIFEST_PATH}" --require-measured
+          else
+            python3 .agents/skills/audio-sync-pipeline/scripts/validate_sync.py \
+              "${MANIFEST_PATH}"
+          fi
+
+          python3 - <<'PY'
+          import json, os, pathlib, sys
+          manifest = json.loads(pathlib.Path(os.environ["MANIFEST_PATH"]).read_text(encoding="utf-8"))
+          if manifest.get("upload_mode") != "manual_download_only":
+              sys.exit(f"BLOCKED: upload_mode must be 'manual_download_only', got {manifest.get('upload_mode')!r}")
+          if manifest["render_target"]["mode"] != "cloud_only":
+              sys.exit("BLOCKED: render_target.mode must be 'cloud_only'")
+          if manifest["render_target"]["thermal_guard"]["allow_local_mobile_render"] is not False:
+              sys.exit("BLOCKED: allow_local_mobile_render must be false")
+          for bad_key in ("publish", "youtube_upload", "auto_publish", "oauth", "api_upload"):
+              if bad_key in manifest or bad_key in manifest["render_target"]:
+                  sys.exit(f"BLOCKED: forbidden automated upload key '{bad_key}' found")
+          print("Policy gate OK: manual_download_only | cloud_only | no automated upload.")
+          PY
+
+      - name: Set up Node.js 22 (Remotion / Three.js)
+        if: ${{ inputs.run_mode == 'render' }}
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Install FFmpeg and jq
+        if: ${{ inputs.run_mode == 'render' }}
+        run: |
+          set -euo pipefail
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends ffmpeg jq
+
+      - name: Render Manim & Remotion/Three.js passes (project hook)
+        if: ${{ inputs.run_mode == 'render' }}
+        env:
+          MANIFEST_PATH: ${{ inputs.manifest_path }}
+        run: |
+          set -euo pipefail
+          mkdir -p out out/previews
+          # Plug in your project's deterministic engine render commands here:
+          # 1. Optional Manim transparent overlay pass:
+          #    manim render --resolution 1080,1920 --fps 30 --transparent -o manim_overlay.mov manim/scene.py SceneName
+          # 2. Remotion (+ @remotion/three) master composition render with software WebGL fallback:
+          #    npx remotion render src/index.ts Main out/video-raw.mp4 \
+          #      --codec=h264 --pixel-format=yuv420p --width=1080 --height=1920 --gl=swangle
+          # 3. 3-layer audio mix (see .agents/skills/audio-sync-pipeline/SKILL.md) -> out/master-audio.wav
+          if [ ! -f out/video-raw.mp4 ] || [ ! -f out/master-audio.wav ]; then
+            echo "Project render hook incomplete: expected out/video-raw.mp4 and out/master-audio.wav for ${MANIFEST_PATH}."
+            exit 1
+          fi
+
+      - name: Mux video and 3-layer master audio to final-short.mp4
+        if: ${{ inputs.run_mode == 'render' }}
+        env:
+          MANIFEST_PATH: ${{ inputs.manifest_path }}
+        run: |
+          set -euo pipefail
+          CRF="$(jq -r '.render_target.output.crf // 20' "${MANIFEST_PATH}")"
+          AUDIO_BITRATE="$(jq -r '.render_target.output.audio_bitrate // "192k"' "${MANIFEST_PATH}")"
+          FPS="$(jq -r '.fps' "${MANIFEST_PATH}")"
+          ARTIFACT_NAME="$(jq -r '.render_target.artifacts.artifact_name // "final-short"' "${MANIFEST_PATH}")"
+          RETENTION_DAYS="$(jq -r '.render_target.artifacts.retention_days // 14' "${MANIFEST_PATH}")"
+
+          mkdir -p out
+          ffmpeg -y -i out/video-raw.mp4 -i out/master-audio.wav \
+            -c:v libx264 -pix_fmt yuv420p -crf "${CRF}" -r "${FPS}" \
+            -c:a aac -b:a "${AUDIO_BITRATE}" -ar 48000 -ac 2 \
+            -movflags +faststart -shortest \
+            out/final-short.mp4
+
+          {
+            echo "ARTIFACT_NAME=${ARTIFACT_NAME}"
+            echo "RETENTION_DAYS=${RETENTION_DAYS}"
+          } >> "${GITHUB_ENV}"
+
+      - name: Gate 2 — Verify final-short.mp4 specs and A/V sync drift
+        if: ${{ inputs.run_mode == 'render' }}
+        env:
+          MANIFEST_PATH: ${{ inputs.manifest_path }}
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import json, os, pathlib, subprocess, sys
+          manifest = json.loads(pathlib.Path(os.environ["MANIFEST_PATH"]).read_text(encoding="utf-8"))
+          out_path = "out/final-short.mp4"
+          max_drift_ms = float(manifest["sync_policy"].get("max_total_drift_ms", 50))
+          expected_fps = int(manifest["fps"])
+
+          def probe(stream_sel):
+              proc = subprocess.run(
+                  [
+                      "ffprobe", "-v", "error", "-select_streams", stream_sel,
+                      "-show_entries", "stream=codec_name,pix_fmt,width,height,sample_rate,channels,duration",
+                      "-of", "json", out_path,
+                  ],
+                  capture_output=True, text=True, check=True,
+              )
+              streams = json.loads(proc.stdout)["streams"]
+              if not streams:
+                  sys.exit(f"Missing stream {stream_sel} in {out_path}")
+              return streams[0]
+
+          v = probe("v:0")
+          a = probe("a:0")
+          assert v["codec_name"] == "h264", v
+          assert v["pix_fmt"] == "yuv420p", v
+          assert int(v["width"]) == 1080 and int(v["height"]) == 1920, v
+          assert a["codec_name"] == "aac", a
+          assert int(a["sample_rate"]) == 48000 and int(a["channels"]) == 2, a
+
+          v_dur = float(v["duration"])
+          a_dur = float(a["duration"])
+          drift_ms = abs(v_dur - a_dur) * 1000.0
+          expected_dur = manifest["scenes"][-1]["end_frame"] / expected_fps
+          total_drift_ms = abs(v_dur - expected_dur) * 1000.0
+
+          assert drift_ms <= max_drift_ms, f"A/V drift {drift_ms:.1f}ms > {max_drift_ms}ms"
+          assert total_drift_ms <= max_drift_ms, f"Timeline drift {total_drift_ms:.1f}ms > {max_drift_ms}ms"
+          print(f"VERIFIED: {out_path} 1080x1920 h264/aac | A/V drift={drift_ms:.1f}ms | Timeline drift={total_drift_ms:.1f}ms")
+          PY
+
+      - name: Upload final-short.mp4 artifact (manual download)
+        if: ${{ inputs.run_mode == 'render' }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ env.ARTIFACT_NAME || 'final-short' }}
+          path: |
+            out/final-short.mp4
+            ${{ inputs.manifest_path }}
+          retention-days: ${{ env.RETENTION_DAYS || 14 }}
+          if-no-files-found: error
+
+      - name: Upload optional audio and scene preview artifacts
+        if: ${{ inputs.run_mode == 'render' && inputs.upload_preview_assets == true }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: preview-assets
+          path: |
+            out/master-audio.wav
+            out/previews/**
+          retention-days: 7
+          if-no-files-found: ignore

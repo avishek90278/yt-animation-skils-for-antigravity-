@@ -1,0 +1,449 @@
+{
+  "$schema": "./manifest.schema.json",
+  "schema_version": "1.0.0",
+  "project_id": "fourier-square-wave-short",
+  "title": "How Fourier Series Builds a Square Wave",
+  "topic": "Explain how adding odd harmonic sine waves (Fourier series) builds a square wave using circles.",
+  "language": "en-US",
+  "fps": 30,
+  "resolution": {
+    "width": 1080,
+    "height": 1920,
+    "aspect_ratio": "9:16"
+  },
+  "upload_mode": "manual_download_only",
+  "sync_policy": {
+    "frame_tolerance": 1,
+    "max_total_drift_ms": 50,
+    "require_measured_tts_before_render": true
+  },
+  "scenes": [
+    {
+      "id": "scene-01",
+      "order": 1,
+      "purpose": "hook",
+      "engine": "remotion",
+      "start_frame": 0,
+      "end_frame": 150,
+      "duration_frames": 150,
+      "duration_sec": 5.0,
+      "narration_text": "Can you build a sharp square wave using only smooth circles?",
+      "on_screen_text": "Circles -> Square Wave?",
+      "visual_spec": {
+        "summary": "Bold kinetic headline enters within 12 frames; crisp square wave morphs beside a pulsing glowing circle.",
+        "assets": [
+          "src/scenes/Scene01Hook.tsx"
+        ],
+        "palette_role": "dark-focus"
+      },
+      "transition_out": {
+        "type": "crossfade",
+        "duration_frames": 10
+      },
+      "caption_cue": {
+        "style": "word-highlight-pop",
+        "safe_zone": {
+          "top_px": 180,
+          "bottom_px": 320,
+          "left_px": 72,
+          "right_px": 144
+        },
+        "min_font_size_px": 56,
+        "max_chars_per_line": 28,
+        "max_lines": 2,
+        "max_cps": 17.0
+      }
+    },
+    {
+      "id": "scene-02",
+      "order": 2,
+      "purpose": "concept",
+      "engine": "threejs",
+      "start_frame": 150,
+      "end_frame": 390,
+      "duration_frames": 240,
+      "duration_sec": 8.0,
+      "narration_text": "Picture one spinning vector tracing a smooth sine wave over time as the camera pulls back.",
+      "on_screen_text": "1 Vector = Sine Wave",
+      "visual_spec": {
+        "summary": "Glowing 3D phasor vector rotates in XY plane and extrudes a 3D helix projecting orthogonally onto a 2D sine curve.",
+        "camera": {
+          "move": "orbital-pullback",
+          "fov": 38,
+          "from": [0.0, 0.0, 6.2],
+          "to": [4.5, 2.2, 8.8],
+          "easing": "ease-in-out-cubic"
+        },
+        "assets": [
+          "src/scenes/Scene02Phasor3D.tsx"
+        ],
+        "palette_role": "accent-highlight"
+      },
+      "transition_out": {
+        "type": "whip",
+        "duration_frames": 8
+      },
+      "caption_cue": {
+        "style": "word-highlight-pop",
+        "safe_zone": {
+          "top_px": 180,
+          "bottom_px": 320,
+          "left_px": 72,
+          "right_px": 144
+        },
+        "min_font_size_px": 56,
+        "max_chars_per_line": 28,
+        "max_lines": 2,
+        "max_cps": 17.0
+      }
+    },
+    {
+      "id": "scene-03",
+      "order": 3,
+      "purpose": "mechanism",
+      "engine": "manim",
+      "start_frame": 390,
+      "end_frame": 660,
+      "duration_frames": 270,
+      "duration_sec": 9.0,
+      "narration_text": "Now stack odd harmonics—three times, five times, seven times faster—with heights of four over pi n.",
+      "on_screen_text": "Odd Harmonics: 4 / (pi n)",
+      "visual_spec": {
+        "summary": "Manim renders the Fourier sum equation and plots n=1, 3, 5, 7 sine waves summing progressively in crisp vector strokes.",
+        "assets": [
+          "manim/square_wave.py:OddHarmonicsBuild"
+        ],
+        "palette_role": "equation-slate"
+      },
+      "transition_out": {
+        "type": "crossfade",
+        "duration_frames": 10
+      },
+      "caption_cue": {
+        "style": "bottom-pill",
+        "safe_zone": {
+          "top_px": 180,
+          "bottom_px": 320,
+          "left_px": 72,
+          "right_px": 144
+        },
+        "min_font_size_px": 56,
+        "max_chars_per_line": 28,
+        "max_lines": 2,
+        "max_cps": 17.0
+      }
+    },
+    {
+      "id": "scene-04",
+      "order": 4,
+      "purpose": "proof",
+      "engine": "hybrid",
+      "layers": [
+        "threejs",
+        "manim",
+        "remotion"
+      ],
+      "start_frame": 660,
+      "end_frame": 900,
+      "duration_frames": 240,
+      "duration_sec": 8.0,
+      "narration_text": "As those spinning epicycles lock together, the rounded bumps flatten out and the edges snap sharp.",
+      "on_screen_text": "N = 1 -> 3 -> 7 -> 15",
+      "visual_spec": {
+        "summary": "Three.js chained 3D epicycles in background, transparent Manim target-wave overlay in midground, Remotion N-counter badge and captions in foreground.",
+        "camera": {
+          "move": "slow-dolly-in",
+          "fov": 36,
+          "from": [0.8, 0.5, 9.0],
+          "to": [0.0, 0.0, 6.8],
+          "easing": "ease-out-quart"
+        },
+        "assets": [
+          "src/scenes/Scene04Epicycles3D.tsx",
+          "manim/square_wave.py:SquareTargetOverlay",
+          "src/components/HarmonicCounterBadge.tsx"
+        ],
+        "palette_role": "accent-highlight"
+      },
+      "transition_out": {
+        "type": "zoom",
+        "duration_frames": 10
+      },
+      "caption_cue": {
+        "style": "word-highlight-pop",
+        "safe_zone": {
+          "top_px": 180,
+          "bottom_px": 320,
+          "left_px": 72,
+          "right_px": 144
+        },
+        "min_font_size_px": 56,
+        "max_chars_per_line": 28,
+        "max_lines": 2,
+        "max_cps": 17.0
+      }
+    },
+    {
+      "id": "scene-05",
+      "order": 5,
+      "purpose": "recap",
+      "engine": "remotion",
+      "start_frame": 900,
+      "end_frame": 1080,
+      "duration_frames": 180,
+      "duration_sec": 6.0,
+      "narration_text": "Every repeating signal hides a recipe of pure frequencies. Save this for your next math build.",
+      "on_screen_text": "Every Signal = Pure Sine Waves",
+      "visual_spec": {
+        "summary": "Clean takeaway card with minimal spectrum bar graphic; holds crisp static end frame for final 36 frames (1.2s).",
+        "assets": [
+          "src/scenes/Scene05Recap.tsx"
+        ],
+        "palette_role": "dark-focus"
+      },
+      "transition_out": {
+        "type": "cut",
+        "duration_frames": 0
+      },
+      "caption_cue": {
+        "style": "line-fade",
+        "safe_zone": {
+          "top_px": 180,
+          "bottom_px": 320,
+          "left_px": 72,
+          "right_px": 144
+        },
+        "min_font_size_px": 56,
+        "max_chars_per_line": 28,
+        "max_lines": 2,
+        "max_cps": 17.0
+      }
+    }
+  ],
+  "voiceover": {
+    "provider": "elevenlabs",
+    "voice_id": "REPLACE_WITH_VOICE_ID",
+    "language": "en-US",
+    "sample_rate_hz": 48000,
+    "channels": 1,
+    "target_lufs": -16.0,
+    "speed": 1.0,
+    "pad_start_sec": 0.15,
+    "pad_end_sec": 0.25,
+    "segments": [
+      {
+        "scene_id": "scene-01",
+        "audio_file": "audio/vo/scene-01.wav",
+        "text": "Can you build a sharp square wave using only smooth circles?",
+        "measured_duration_sec": null,
+        "offset_in_scene_sec": 0.15,
+        "start_sec": 0.15,
+        "end_sec": null,
+        "alignment_status": "pending_tts"
+      },
+      {
+        "scene_id": "scene-02",
+        "audio_file": "audio/vo/scene-02.wav",
+        "text": "Picture one spinning vector tracing a smooth sine wave over time as the camera pulls back.",
+        "measured_duration_sec": null,
+        "offset_in_scene_sec": 0.15,
+        "start_sec": 5.15,
+        "end_sec": null,
+        "alignment_status": "pending_tts"
+      },
+      {
+        "scene_id": "scene-03",
+        "audio_file": "audio/vo/scene-03.wav",
+        "text": "Now stack odd harmonics—three times, five times, seven times faster—with heights of four over pi n.",
+        "measured_duration_sec": null,
+        "offset_in_scene_sec": 0.15,
+        "start_sec": 13.15,
+        "end_sec": null,
+        "alignment_status": "pending_tts"
+      },
+      {
+        "scene_id": "scene-04",
+        "audio_file": "audio/vo/scene-04.wav",
+        "text": "As those spinning epicycles lock together, the rounded bumps flatten out and the edges snap sharp.",
+        "measured_duration_sec": null,
+        "offset_in_scene_sec": 0.15,
+        "start_sec": 22.15,
+        "end_sec": null,
+        "alignment_status": "pending_tts"
+      },
+      {
+        "scene_id": "scene-05",
+        "audio_file": "audio/vo/scene-05.wav",
+        "text": "Every repeating signal hides a recipe of pure frequencies. Save this for your next math build.",
+        "measured_duration_sec": null,
+        "offset_in_scene_sec": 0.15,
+        "start_sec": 30.15,
+        "end_sec": null,
+        "alignment_status": "pending_tts"
+      }
+    ]
+  },
+  "sfx": {
+    "target_peak_dbfs": -6.0,
+    "sample_rate_hz": 48000,
+    "cues": [
+      {
+        "id": "sfx-01",
+        "scene_id": "scene-01",
+        "trigger_type": "scene_enter",
+        "file": "audio/sfx/pop-clean.wav",
+        "at_frame": 0,
+        "at_sec": 0.0,
+        "duration_sec": 0.18,
+        "gain_db": -8.0,
+        "fade_out_sec": 0.04
+      },
+      {
+        "id": "sfx-02",
+        "scene_id": "scene-01",
+        "trigger_type": "transition",
+        "file": "audio/sfx/whoosh-soft.wav",
+        "at_frame": 138,
+        "at_sec": 4.6,
+        "duration_sec": 0.35,
+        "gain_db": -10.0,
+        "fade_out_sec": 0.08
+      },
+      {
+        "id": "sfx-03",
+        "scene_id": "scene-02",
+        "trigger_type": "camera_move",
+        "file": "audio/sfx/air-swell.wav",
+        "at_frame": 150,
+        "at_sec": 5.0,
+        "duration_sec": 1.2,
+        "gain_db": -12.0,
+        "fade_out_sec": 0.25
+      },
+      {
+        "id": "sfx-04",
+        "scene_id": "scene-03",
+        "trigger_type": "scene_enter",
+        "file": "audio/sfx/whoosh-soft.wav",
+        "at_frame": 390,
+        "at_sec": 13.0,
+        "duration_sec": 0.3,
+        "gain_db": -10.0,
+        "fade_out_sec": 0.06
+      },
+      {
+        "id": "sfx-05",
+        "scene_id": "scene-03",
+        "trigger_type": "equation_write",
+        "file": "audio/sfx/chalk-write-subtle.wav",
+        "at_frame": 450,
+        "at_sec": 15.0,
+        "duration_sec": 0.9,
+        "gain_db": -12.0,
+        "fade_out_sec": 0.15
+      },
+      {
+        "id": "sfx-06",
+        "scene_id": "scene-04",
+        "trigger_type": "reveal",
+        "file": "audio/sfx/riser-click.wav",
+        "at_frame": 660,
+        "at_sec": 22.0,
+        "duration_sec": 0.45,
+        "gain_db": -9.0,
+        "fade_out_sec": 0.1
+      },
+      {
+        "id": "sfx-07",
+        "scene_id": "scene-04",
+        "trigger_type": "emphasis",
+        "file": "audio/sfx/snap-lock.wav",
+        "at_frame": 810,
+        "at_sec": 27.0,
+        "duration_sec": 0.22,
+        "gain_db": -7.5,
+        "fade_out_sec": 0.05
+      },
+      {
+        "id": "sfx-08",
+        "scene_id": "scene-05",
+        "trigger_type": "scene_enter",
+        "file": "audio/sfx/chime-resolve.wav",
+        "at_frame": 900,
+        "at_sec": 30.0,
+        "duration_sec": 0.65,
+        "gain_db": -10.0,
+        "fade_out_sec": 0.2
+      },
+      {
+        "id": "sfx-09",
+        "scene_id": "scene-05",
+        "trigger_type": "cta",
+        "file": "audio/sfx/pop-clean.wav",
+        "at_frame": 990,
+        "at_sec": 33.0,
+        "duration_sec": 0.16,
+        "gain_db": -9.0,
+        "fade_out_sec": 0.04
+      }
+    ]
+  },
+  "bgm": {
+    "file": "audio/bgm/ambient-curious-loop.wav",
+    "license": "CC0",
+    "sample_rate_hz": 48000,
+    "channels": 2,
+    "loop": true,
+    "bpm": 96,
+    "base_gain_db": -18.0,
+    "ducked_gain_db": -28.0,
+    "fade_in_sec": 0.5,
+    "fade_out_sec": 1.5,
+    "ducking": {
+      "enabled": true,
+      "mode": "sidechaincompress",
+      "threshold": 0.02,
+      "ratio": 8,
+      "attack_ms": 20,
+      "release_ms": 250,
+      "makeup_gain_db": 0
+    }
+  },
+  "render_target": {
+    "mode": "cloud_only",
+    "provider": "github_actions",
+    "workflow_file": ".github/workflows/render-short.yml",
+    "output": {
+      "path": "out/final-short.mp4",
+      "container": "mp4",
+      "width": 1080,
+      "height": 1920,
+      "aspect_ratio": "9:16",
+      "fps": 30,
+      "video_codec": "libx264",
+      "pixel_format": "yuv420p",
+      "crf": 20,
+      "audio_codec": "aac",
+      "audio_bitrate": "192k",
+      "audio_sample_rate_hz": 48000,
+      "faststart": true
+    },
+    "artifacts": {
+      "upload_as_workflow_artifact": true,
+      "artifact_name": "final-short",
+      "include_master_audio_preview": true,
+      "include_scene_previews": true,
+      "retention_days": 14
+    },
+    "thermal_guard": {
+      "allow_local_mobile_render": false,
+      "max_local_preview_height": 720,
+      "max_local_preview_fps": 15
+    },
+    "mix_targets": {
+      "integrated_lufs": -14.0,
+      "true_peak_dbtp": -1.0,
+      "loudness_range_lu": 7.0
+    }
+  }
+}
