@@ -1,0 +1,167 @@
+{
+  "$schema": "./manifest.schema.json",
+  "schema_version": "1.0.0",
+  "project_id": "studio-smoke-test-short",
+  "title": "2D/3D Studio 5s Smoke Test",
+  "topic": "Verify cloud rendering, 9:16 mobile safe zones, and 3-layer audio sync readiness.",
+  "language": "en-US",
+  "fps": 30,
+  "resolution": {
+    "width": 1080,
+    "height": 1920,
+    "aspect_ratio": "9:16"
+  },
+  "upload_mode": "manual_download_only",
+  "sync_policy": {
+    "frame_tolerance": 1,
+    "max_total_drift_ms": 50,
+    "require_measured_tts_before_render": true
+  },
+  "scenes": [
+    {
+      "id": "scene-01",
+      "order": 1,
+      "purpose": "hook",
+      "engine": "remotion",
+      "start_frame": 0,
+      "end_frame": 150,
+      "duration_frames": 150,
+      "duration_sec": 5.0,
+      "narration_text": "Studio smoke test complete. Ten eighty by nineteen twenty ready.",
+      "on_screen_text": "2D/3D Video Studio",
+      "visual_spec": {
+        "summary": "Dark slate 9:16 canvas with safe-zone frame guide, centered title, and frame counter.",
+        "assets": [
+          "ffmpeg:starter_test_clip"
+        ],
+        "palette_role": "dark-focus"
+      },
+      "transition_out": {
+        "type": "cut",
+        "duration_frames": 0
+      },
+      "caption_cue": {
+        "style": "bottom-pill",
+        "safe_zone": {
+          "top_px": 180,
+          "bottom_px": 320,
+          "left_px": 72,
+          "right_px": 144
+        },
+        "min_font_size_px": 56,
+        "max_chars_per_line": 28,
+        "max_lines": 2,
+        "max_cps": 17.0
+      }
+    }
+  ],
+  "voiceover": {
+    "provider": "synthetic-smoke-test",
+    "voice_id": "none-starter-clip",
+    "language": "en-US",
+    "sample_rate_hz": 48000,
+    "channels": 1,
+    "target_lufs": -16.0,
+    "speed": 1.0,
+    "pad_start_sec": 0.15,
+    "pad_end_sec": 0.25,
+    "segments": [
+      {
+        "scene_id": "scene-01",
+        "audio_file": "audio/vo/scene-01.wav",
+        "text": "Studio smoke test complete. Ten eighty by nineteen twenty ready.",
+        "measured_duration_sec": 4.2,
+        "offset_in_scene_sec": 0.15,
+        "start_sec": 0.15,
+        "end_sec": 4.35,
+        "alignment_status": "aligned"
+      }
+    ]
+  },
+  "sfx": {
+    "target_peak_dbfs": -6.0,
+    "sample_rate_hz": 48000,
+    "cues": [
+      {
+        "id": "sfx-01",
+        "scene_id": "scene-01",
+        "trigger_type": "scene_enter",
+        "file": "audio/sfx/pop-clean.wav",
+        "at_frame": 0,
+        "at_sec": 0.0,
+        "duration_sec": 0.18,
+        "gain_db": -8.0,
+        "fade_out_sec": 0.04
+      },
+      {
+        "id": "sfx-02",
+        "scene_id": "scene-01",
+        "trigger_type": "emphasis",
+        "file": "audio/sfx/chime-resolve.wav",
+        "at_frame": 120,
+        "at_sec": 4.0,
+        "duration_sec": 0.45,
+        "gain_db": -10.0,
+        "fade_out_sec": 0.12
+      }
+    ]
+  },
+  "bgm": {
+    "file": "audio/bgm/ambient-curious-loop.wav",
+    "license": "CC0",
+    "sample_rate_hz": 48000,
+    "channels": 2,
+    "loop": true,
+    "bpm": 96,
+    "base_gain_db": -18.0,
+    "ducked_gain_db": -28.0,
+    "fade_in_sec": 0.5,
+    "fade_out_sec": 1.0,
+    "ducking": {
+      "enabled": true,
+      "mode": "sidechaincompress",
+      "threshold": 0.02,
+      "ratio": 8,
+      "attack_ms": 20,
+      "release_ms": 250,
+      "makeup_gain_db": 0
+    }
+  },
+  "render_target": {
+    "mode": "cloud_only",
+    "provider": "github_actions",
+    "workflow_file": ".github/workflows/render-short.yml",
+    "output": {
+      "path": "out/final-short.mp4",
+      "container": "mp4",
+      "width": 1080,
+      "height": 1920,
+      "aspect_ratio": "9:16",
+      "fps": 30,
+      "video_codec": "libx264",
+      "pixel_format": "yuv420p",
+      "crf": 20,
+      "audio_codec": "aac",
+      "audio_bitrate": "192k",
+      "audio_sample_rate_hz": 48000,
+      "faststart": true
+    },
+    "artifacts": {
+      "upload_as_workflow_artifact": true,
+      "artifact_name": "final-short",
+      "include_master_audio_preview": false,
+      "include_scene_previews": false,
+      "retention_days": 1
+    },
+    "thermal_guard": {
+      "allow_local_mobile_render": false,
+      "max_local_preview_height": 720,
+      "max_local_preview_fps": 15
+    },
+    "mix_targets": {
+      "integrated_lufs": -14.0,
+      "true_peak_dbtp": -1.0,
+      "loudness_range_lu": 7.0
+    }
+  }
+}
